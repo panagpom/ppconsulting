@@ -142,6 +142,80 @@ html[data-a11y-images='1'] .contact-journey { display: none; }
 .light-interior .interior-enquiry { background: var(--color-surface-muted); }
 .light-interior .interior-enquiry .advisory-enquiry { justify-content: flex-start; width: min(46rem, calc(100% - 3rem)); margin-inline: auto; padding: clamp(1.75rem, 4vw, 3rem) 0; }
 
+.light-interior :is(.article-detail, .article-enquiry) {
+  --article-column: min(47rem, calc(100% - clamp(2rem, 8vw, 4rem)));
+}
+.light-interior :is(.article-detail .wrap, .article-enquiry .advisory-enquiry) {
+  inline-size: var(--article-column);
+  max-inline-size: none;
+  margin-inline: auto;
+}
+.light-interior .article-detail .interior-detail-intro {
+  padding-block: clamp(1.75rem, 4vw, 3.5rem) 0;
+  background: transparent;
+}
+.light-interior .article-enquiry { background: transparent; }
+.light-interior .article-enquiry .advisory-enquiry {
+  justify-content: center;
+  padding-block-start: 0;
+}
+.light-interior .article-back {
+  display: inline-flex;
+  align-items: center;
+  gap: .55em;
+  min-block-size: 44px;
+  margin-block-end: .65rem;
+  color: var(--color-brand-accent);
+  font-size: var(--type-label);
+  font-weight: 700;
+  text-decoration: none;
+}
+.light-interior .article-back:hover { text-decoration: underline; }
+.light-interior .article-detail .interior-detail-meta {
+  gap: .35rem 1rem;
+  margin-block-end: .75rem;
+  color: var(--color-text-muted);
+  font-size: var(--type-label);
+  font-weight: 400;
+}
+.light-interior .article-detail .interior-detail-meta span {
+  color: var(--color-brand-accent);
+  font-weight: 700;
+}
+html[lang] .light-interior .article-detail h1.ds-heading {
+  max-inline-size: none;
+  font-size: clamp(2rem, 4.5vw, 3.625rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.light-interior .article-detail .description {
+  max-inline-size: none;
+  margin-block-start: 1rem;
+  text-wrap: pretty;
+}
+.light-interior .article-detail .description:empty { display: none; }
+.light-interior .article-detail .interior-detail-body {
+  padding-block: clamp(1.75rem, 4vw, 2.75rem) clamp(2rem, 4vw, 3rem);
+}
+.light-interior .article-detail .prose {
+  max-inline-size: none;
+  font-size: max(var(--type-body), clamp(1.0625rem, 1.6vw, 1.1875rem));
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.light-interior .article-detail .prose > :is(h2, h3) {
+  max-inline-size: none;
+  margin-block: clamp(1.75rem, 3.5vw, 2.75rem) .6em;
+  text-wrap: pretty;
+}
+.light-interior .article-detail .prose > h2 { font-size: clamp(1.375rem, 2.5vw, 1.75rem); }
+.light-interior .article-detail .prose > h3 { font-size: clamp(1.15rem, 2vw, 1.35rem); }
+.light-interior .article-detail .prose :is(ul, ol) { padding-inline-start: 1.5em; }
+.light-interior .article-detail .prose li + li { margin-block-start: .4em; }
+.light-interior .article-detail .prose li::marker { color: var(--color-brand-accent); }
+.light-interior .article-detail .prose > :first-child { margin-block-start: 0; }
+.light-interior .article-detail .prose > :last-child { margin-block-end: 0; }
+
 .light-interior .offering-intro {
   display: block;
   border: 0;

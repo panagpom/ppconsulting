@@ -35,6 +35,7 @@ const offeringBody=offering?context.rich(offering.body,locale):'';
 const lead=offering?.description?`<p>${context.rich(offering.description,locale,true)}</p>\n`:'';
 const serviceBody=lead&&offeringBody.startsWith(lead)?offeringBody.slice(lead.length):offeringBody;
 const article='category' in record?record:undefined;
+const articlesPage=article?content.pages.find(page=>page._template==='insights'):undefined;
 const media=article?.image?await resolveSectionMedia(article.image,{pageId:article.contentId,sectionId:'article'}):undefined;
 ---
 {offering&&offeringClosing?<article class="offering-detail">
@@ -53,9 +54,12 @@ const media=article?.image?await resolveSectionMedia(article.image,{pageId:artic
     <Background src={offeringClosing.appearance.backgroundImage} enabled={offeringClosing.appearance.imageEnabled} pageId={home?.contentId??offering.contentId} sectionId={configuredClosing?.id??offeringClosing.id}/>
     <Cta section={offeringClosing} context={context} locale={locale}/>
   </div>
-</article>:<><article class="interior-detail">
+</article>:<><article class:list={['interior-detail', article&&'article-detail']}>
   <div class="interior-detail-intro">
     <div class="wrap">
+      {articlesPage&&<a class="article-back" href={context.link(articlesPage.path,locale)}>
+        <span aria-hidden="true">←</span> {el?'Όλα τα άρθρα':'All articles'}
+      </a>}
       {('role' in record||article?.category||record.publishAt)&&<p class="interior-detail-meta">
         {'role' in record?<span>{record.role}</span>:article?.category&&<span>{article.category}</span>}
         {record.publishAt&&<time datetime={record.publishAt}>{new Date(record.publishAt).toLocaleDateString(content.locale,{dateStyle:'long',timeZone:'UTC'})}</time>}
@@ -71,4 +75,4 @@ const media=article?.image?await resolveSectionMedia(article.image,{pageId:artic
     <RichText context={context} body={record.body} locale={content.locale}/>
   </div>
 </article>
-<div class="interior-enquiry"><EnquiryAction context={context} locale={locale} contextId={'role' in record?undefined:article?.offeringId??record.contentId}/></div></>}
+<div class:list={['interior-enquiry', article&&'article-enquiry']}><EnquiryAction context={context} locale={locale} contextId={'role' in record?undefined:article?.offeringId??record.contentId}/></div></>}
