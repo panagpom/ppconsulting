@@ -6,7 +6,7 @@ import {
   PageIdentityControls,
   createStandardPageDefaults,
 } from '../fields/page-identity';
-import { pageCorrectionFields } from '../fields/composition';
+import { correctionFields } from '../fields/composition';
 import { pageCopy } from '../templates/pages';
 import { withTranslations } from '../i18n';
 import { collection } from './common';
@@ -35,7 +35,7 @@ export function pages(p: ProjectConfig) {
         ...(name === 'standard'
           ? { ui: { defaultItem: createStandardPageDefaults } }
           : {}),
-        fields: pageCorrectionFields(
+        fields: correctionFields(
           withTranslations(
             [
               { ...text('contentId'), ui: { component: PageIdentityControls } },

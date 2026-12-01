@@ -11,7 +11,7 @@ export function isPublished(record,now) {
 }
 /** Select from already localized and public articles. Older records use publication as their date. */
 export function latestArticleDigest(articles) {
- const date=article=>Date.parse(article.createdAt??article.publishAt);
+ const date=article=>Date.parse(article.createdAt??article.publishAt??'')||0;
  return [...articles].sort((a,b)=>date(b)-date(a)||a.contentId.localeCompare(b.contentId)).slice(0,5);
 }
 export function requiredPage(page,project) {

@@ -23,6 +23,7 @@ import {
 } from '../packages/content/documents.mjs';
 import { sectionDefinitions } from '../packages/content/section-registry.mjs';
 import { assertExistingPageIdentity } from '../packages/content/composition.mjs';
+import { prepareArticleSave } from './collections/article-workflow';
 type NativeValidationOptions = NativeDomainOptions & {
   cloudMedia?: {clientId: string; branch?: string};
 };
@@ -332,6 +333,12 @@ export function validateNativeSave(
     );
   const parsed = parseNative(submissionValues(values, context), kind, project,options);
   if(kind!=='page'){
+    if (kind === 'article' && currentPage && context?.operation === 'update') {
+      const current = currentPage as Record<string, unknown>;
+      if (parsed.contentId !== current.contentId || parsed.slug !== current.slug) {
+        throw Error('Existing article IDs and URL slugs cannot be changed.');
+      }
+    }
     const adapter=getNativeDomainAdapters(project,options).find(entry=>entry.collectionName===kind);
     if(adapter){
       if(!context)throw Error('Explicit domain create/update submission is required');
@@ -391,10 +398,12 @@ export async function validateCurrentSave(
   };
   const context = submissionContext(submission),
     relativePath = context.relativePath;
-  const candidate = submissionValues(values, context);
+  const now = new Date().toISOString();
+  let saveValues = kind === 'article' ? prepareArticleSave(values, context, now) : values;
+  let candidate = submissionValues(saveValues, context);
   const adapters=getNativeDomainAdapters(project,options);
   if(!Object.hasOwn(schemas,kind)&&!adapters.some(adapter=>adapter.collectionName===kind))throw Error('Unknown or disabled collection: '+kind);
-  if (context.operation === 'create')validateNativeSave(values, kind, project, undefined, context,options);
+  if (context.operation === 'create')validateNativeSave(saveValues, kind, project, undefined, context,options);
   else parseNative(candidate, kind, project,options);
   const source: any = {
     domains:Object.fromEntries(adapters.map(adapter=>[adapter.key,[]])),
@@ -403,7 +412,7 @@ export async function validateCurrentSave(
     people: [],
     articles: [],
     campaigns: [],
-    now: new Date().toISOString(),
+    now,
   };
   const target = (collection: string) =>
     collection === 'page'
@@ -441,7 +450,9 @@ export async function validateCurrentSave(
             relativePath.toLowerCase()
         )
           throw Error(
-            'A document already exists at this filename. Choose a unique flat filename.',
+            kind === 'article'
+              ? 'An article already uses the filename generated from this title. Choose a different title.'
+              : 'A document already exists at this filename. Choose a unique flat filename.',
           );
         const matches =
           collection === kind && edge.node._sys.relativePath === relativePath;
@@ -452,7 +463,11 @@ export async function validateCurrentSave(
             );
           replaced = true;
           // Match persisted filename, never candidate identity or an old descriptor.
-          validateNativeSave(values, kind, project, edge.node._values, context,options);
+          if (kind === 'article') {
+            saveValues = prepareArticleSave(values, context, now, edge.node._values);
+            candidate = submissionValues(saveValues, context);
+          }
+          validateNativeSave(saveValues, kind, project, edge.node._values, context,options);
         }
         const record = parseNative(
           matches ? candidate : edge.node._values,
@@ -469,11 +484,11 @@ export async function validateCurrentSave(
     if (
       collection === kind &&
       !replaced &&
-      (kind === 'page'||adapters.some(adapter=>adapter.collectionName===kind)) &&
+      (kind === 'page'||kind === 'article'||adapters.some(adapter=>adapter.collectionName===kind)) &&
       context.operation === 'update'
     )
       throw Error(
-        'Existing page identity is protected; current native record was not found',
+        'Existing document identity is protected; current native record was not found',
       );
     if (collection === kind && !replaced && kind !== 'settings')
       append(collection,parseNative(candidate, collection, project,options));
@@ -484,6 +499,10 @@ export async function validateCurrentSave(
       throw Error(
         'Page slug must be unique across the current catalog, including drafts',
       );
+  }
+  if (kind === 'article' && context.operation === 'create'
+    && source.articles.filter((record: any) => record.slug === candidate.slug).length > 1) {
+    throw Error('An article already uses the URL generated from this title. Choose a different title.');
   }
   validateCatalog(source, project,options.registry);
   if ((kind === 'page'||adapters.some(adapter=>adapter.collectionName===kind)) && context.operation === 'create') {
@@ -499,5 +518,5 @@ export async function validateCurrentSave(
     planned.domains=Object.fromEntries(Object.entries(source.domains).map(([key,records]:any)=>[key,records.map((record:any)=>({...record,status:'published',publishAt:undefined}))]));
     publicRoutes(localizeContent(planned, project.locale, project,options.registry));
   }
-  return values;
+  return saveValues;
 }

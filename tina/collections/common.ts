@@ -26,11 +26,8 @@ export function collection(
       beforeSubmit: async ({ values, cms, form }) => {
         try {
           const submission = resolveNativeSubmission(form, values, path);
-          const candidate = name === 'article' && submission.operation === 'create' && !values.createdAt
-            ? { ...values, createdAt: new Date().toISOString() }
-            : values;
           return await validateCurrentSave(
-            candidate,
+            values,
             name,
             project,
             cms,

@@ -1,5 +1,59 @@
+import type { TinaField } from 'tinacms';
 import type { ProjectConfig } from '../../packages/config/project.mjs';
-import { text,object,prose } from '../fields/common';
+import { text, object, prose } from '../fields/common';
+import { correctionFields } from '../fields/composition';
+import { ArticleAdvanced, ArticleAlt, ArticleCrop, ArticleFraming, ArticleSchedule } from '../fields/article-controls';
+import { nativeRichText } from '../fields/rich-text';
 import { withTranslations } from '../i18n';
 import { collection } from './common';
-export const article=(p:ProjectConfig)=>collection('article','content/articles',withTranslations([text('contentId'),text('slug'),...prose,{name:'createdAt',label:'Created on',description:'Used to order the homepage. New articles are dated on first save if left blank.',type:'datetime'},object('image',[{name:'src',label:'Preview image',type:'image'},{name:'crop',type:'string',options:['center','top','bottom']}]),{name:'imagePosition',label:'Preview framing',type:'string',options:['center','left center','right center']},text('imageAlt'),text('category'),text('authorId'),text('offeringId'),{name:'updatedAt',label:'Last updated',description:'Optional date of the latest substantive edit.',type:'datetime'}],p,['status','publishAt','title','description','body','seoDescription','updatedAt','imageAlt','category']),p);
+import { articleFilename } from './article-workflow';
+
+const markRequired = (field: TinaField): TinaField => ({
+  ...field,
+  label: `${field.label ?? field.name} (required)`,
+});
+
+const required = ['title', 'description', 'body', 'status']
+  .map(name => markRequired(prose.find(field => field.name === name)!));
+const publishAt: TinaField = {
+  name: 'publishAt', type: 'datetime', label: 'Publication date', required: false,
+  description: 'Leave blank to use the current date when publishing for the first time. To change an existing date, select a new one. A future date takes effect on the first site rebuild after that date.',
+  ui: {component: ArticleSchedule, timeFormat: true},
+};
+const seo: TinaField = {
+  ...text('seoDescription'),
+  description: 'Optional. Uses the short introduction when left blank.',
+  ui: {component: ArticleAdvanced},
+};
+
+const articleCollection = (project: ProjectConfig) => collection(
+  'article',
+  'content/articles',
+  correctionFields(withTranslations([
+    text('contentId', true), text('slug', true), ...required.slice(0, 3),
+    {name:'createdAt', label:'Created on', type:'datetime', ui:{component:'hidden'}},
+    object('image', [
+      {name:'src', label:'Preview image', type:'image'},
+      {name:'crop', label:'Crop', type:'string', options:['center', 'top', 'bottom'], ui:{component:ArticleCrop}},
+    ]),
+    {...text('imageAlt'), label:'Image description (alt text)', ui:{component:ArticleAlt}},
+    {name:'imagePosition', label:'Image framing', type:'string', options:['center', 'left center', 'right center'], ui:{component:ArticleFraming}},
+    text('category'), required[3], publishAt, seo,
+    {...text('authorId', true), label:'Author'},
+    {...text('offeringId', true), label:'Related service'},
+    {name:'updatedAt', label:'Last updated', description:'Optional. Use for substantive revisions after publication.', type:'datetime', required:false, ui:{component:'hidden'}},
+  ], project, ['status', 'publishAt', 'title', 'description', 'body', 'seoDescription', 'updatedAt', 'imageAlt', 'category'])),
+  project,
+);
+
+export function article(project: ProjectConfig) {
+  const config = articleCollection(project);
+  return {
+    ...config,
+    ui: {
+      ...config.ui,
+      defaultItem: () => ({status:'draft', description:nativeRichText(), body:nativeRichText()}),
+      filename: {readonly:true, slugify:articleFilename, description:'Generated from the title.'},
+    },
+  };
+}

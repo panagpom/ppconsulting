@@ -8,9 +8,85 @@ import {sectionCopyFields} from '../tina/fields/section-copy';
 import {parseMDX} from '@tinacms/mdx';
 import {signupSchema} from '../packages/contracts';
 import {createNewsletterRequest} from '../apps/site/src/scripts/newsletter-form';
-import {settingsSchema} from '../packages/content/schemas.mjs';
+import {articleSchema, settingsSchema} from '../packages/content/schemas.mjs';
+import {article} from '../tina/collections/article';
+import {articleFilename, prepareArticleSave} from '../tina/collections/article-workflow';
 const project=parseProject(JSON.parse(readFileSync('project.json','utf8')));
 const snapshot=()=>readContent(process.cwd(),project);
+
+it('allows undated draft articles and requires a publication date per published language',()=>{
+ const existing=JSON.parse(readFileSync('content/articles/a-good-start.json','utf8'));
+ const draft={...existing,status:'draft',publishAt:undefined,translations:{
+  el:{...existing.translations.el,status:'draft',publishAt:undefined},
+ }};
+ expect(articleSchema.parse(draft).publishAt).toBeUndefined();
+ expect(articleSchema.safeParse({...draft,status:'published'}).error?.issues).toContainEqual(
+  expect.objectContaining({path:['publishAt'],message:'Choose a publication date before publishing this language.'}),
+ );
+ expect(articleSchema.safeParse({...draft,translations:{el:{...draft.translations.el,status:'published'}}}).error?.issues).toContainEqual(
+  expect.objectContaining({path:['translations','el','publishAt'],message:'Choose a publication date before publishing this language.'}),
+ );
+ expect(articleSchema.safeParse({...draft,publishAt:'invalid'}).success).toBe(false);
+ expect(articleSchema.safeParse(existing).success).toBe(true);
+});
+
+it('lets editors open article image and translation fields while correcting an invalid form',()=>{
+ const fields=article(project).fields!;
+ const image=fields.find(field=>field.name==='image');
+ const translations=fields.find(field=>field.name==='translations');
+ expect(image?.ui?.component).toBeTypeOf('function');
+ expect(translations?.ui?.component).toBeTypeOf('function');
+ expect(fields.find(field=>field.name==='publishAt')?.description).toMatch(/current date when publishing/i);
+});
+
+it('marks only editorial inputs required and generates the filename',()=>{
+ const config=article(project);
+ const labels=Object.fromEntries(config.fields!.map(field=>[field.name,field.label]));
+ expect(config.ui?.filename?.readonly).toBe(true);
+ expect(config.ui?.filename?.slugify?.({title:'À useful start'})).toBe('a-useful-start');
+ expect(labels).toMatchObject({
+  status:'Publication status (required)',title:'Title (required)',description:'Short introduction (required)',
+  body:'Main content (required)',publishAt:'Publication date',image:'Image',
+ });
+ for(const name of ['contentId','slug','createdAt','authorId','offeringId'])expect(config.fields!.find(field=>field.name===name)?.ui?.component).toBe('hidden');
+ const translations=config.fields!.find(field=>field.name==='translations');
+ if(translations?.type!=='object'||!translations.fields)throw Error('Missing translation fields');
+ const greek=translations.fields.find(field=>field.name==='el');
+ if(greek?.type!=='object'||!greek.fields)throw Error('Missing Greek article fields');
+ expect(Object.fromEntries(greek.fields.map(field=>[field.name,field.label]))).toMatchObject({
+  status:labels.status,title:labels.title,description:labels.description,body:labels.body,publishAt:labels.publishAt,
+ });
+});
+
+it('generates stable new article identities and dates only published languages',()=>{
+ const title='Μια νέα αρχή';
+ const filename=articleFilename({title});
+ expect(filename).toBe('mia-nea-archi');
+ expect(articleFilename({title:'123 test'})).toBe('article-123-test');
+ const values={filename,title,status:'published',translations:{el:{status:'draft',title:'Ελληνικά'}}};
+ const now='2026-12-01T10:00:00.000Z';
+ const created=prepareArticleSave(values,{operation:'create',relativePath:filename+'.json',filename},now);
+ expect(created).toMatchObject({filename,contentId:filename,slug:filename,createdAt:now,publishAt:now});
+ expect(created.translations.el).not.toHaveProperty('publishAt');
+ expect(values).not.toHaveProperty('publishAt');
+ const {filename:_,...saved}=created;
+ const edited=prepareArticleSave({...saved,title:'Renamed',translations:{el:{status:'published',title:'Ελληνικά',publishAt:'2027-01-01T00:00:00Z'}}},{operation:'update',relativePath:filename+'.json'},'2026-12-02T10:00:00.000Z');
+ expect(edited).toMatchObject({contentId:filename,slug:filename,createdAt:now,publishAt:now,translations:{el:{publishAt:'2027-01-01T00:00:00Z'}}});
+ const staleForm={...edited,publishAt:undefined};
+ const savedAgain=prepareArticleSave(staleForm,{operation:'update',relativePath:filename+'.json'},'2026-12-03T10:00:00.000Z',edited);
+ expect(savedAgain).toHaveProperty('publishAt',now);
+ const existing=JSON.parse(readFileSync('content/articles/a-good-start.json','utf8'));
+ expect(()=>beforeSubmit({...existing,slug:'changed'},'article',project,existing,{operation:'update',relativePath:'a-good-start.json'})).toThrow(/cannot be changed/);
+});
+
+it('treats a cleared article image as absent while validating actual image paths',()=>{
+ const existing=JSON.parse(readFileSync('content/articles/a-good-start.json','utf8'));
+ for(const image of [{},{src:'',crop:'center'},{src:null,crop:'top'}]){
+  expect(articleSchema.parse({...existing,image}).image).toBeUndefined();
+ }
+ expect(articleSchema.safeParse({...existing,image:{src:'https://example.com/image.png'}}).success).toBe(false);
+ expect(articleSchema.safeParse({...existing,image:{src:'',unexpected:true}}).success).toBe(false);
+});
 
 it('saves unrelated Settings changes with hosted Tina logo previews and preserves native values',async()=>{
  const clientId='11111111-2222-4333-8444-555555555555';

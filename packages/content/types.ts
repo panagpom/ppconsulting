@@ -32,7 +32,7 @@ export interface EditorialCopy extends Publication {title:string;description:str
 export interface Offering extends EditorialCopy {audience?:'business'|'individual';number?:string;contentId:string;slug:string;translations:Record<string,EditorialCopy>}
 export interface PersonCopy extends EditorialCopy {role:string}
 export interface Person extends PersonCopy {contentId:string;slug:string;translations:Record<string,PersonCopy>}
-export interface ArticleCopy extends EditorialCopy {imageAlt?:string;category?:string;publishAt:string;updatedAt?:string}
+export interface ArticleCopy extends EditorialCopy {imageAlt?:string;category?:string;updatedAt?:string}
 export interface Article extends ArticleCopy {createdAt?:string;image?:MediaReference;imagePosition?:'center'|'left center'|'right center';contentId:string;slug:string;authorId?:string;offeringId?:string;translations:Record<string,ArticleCopy>}
 export interface NavigationItem {label:string;pageId:string}
 export interface SocialSettings {instagram:string;linkedin:string;facebook:string;whatsapp:string;showInHeader:boolean}
@@ -49,7 +49,7 @@ export type LocalizedSection = {[K in SectionType]:Omit<SectionReference,'_templ
 export interface LocalizedPage extends Omit<Page,'translations'|'sections'|'copy'>,RouteFields {sections:LocalizedSection[]}
 export type LocalizedOffering = Omit<Offering,'translations'> & RouteFields;
 export type LocalizedPerson = Omit<Person,'translations'> & RouteFields;
-export type LocalizedArticle = Omit<Article,'translations'> & RouteFields;
+export type LocalizedArticle = Omit<Article,'translations'> & RouteFields & {publishAt:string};
 export interface LocalizedContent {locale:string;settings:SettingsCopy;pages:LocalizedPage[];offerings:LocalizedOffering[];people:LocalizedPerson[];articles:LocalizedArticle[];domains:LocalizedDomainRecords;feedPath:string|null}
 interface RouteIdentity {contentId:string;locale:string;path:string;alternates:Alternate[]}
 export type Route = RouteIdentity & ({kind:'page'|'offering'|'person'|'article'}|{kind:'domain';domain:string});
