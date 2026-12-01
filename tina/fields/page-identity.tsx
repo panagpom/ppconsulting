@@ -10,7 +10,7 @@ export function PageIdentityControls({ input, field, tinaForm }: any) {
     readOnly: tinaForm.crudType !== 'create',
   });
 }
-export function createStandardPageDefaults() {
+export function createStandardPageDefaults(locale = 'en') {
   return {
     _template: 'standard',
     contentId: '',
@@ -31,7 +31,7 @@ export function createStandardPageDefaults() {
         {
           id: 'intro',
           _template: 'hero',
-          title: 'New page',
+          title: locale === 'el' ? 'Νέα σελίδα' : 'New page',
           description: nativeRichText(),
         },
       ],

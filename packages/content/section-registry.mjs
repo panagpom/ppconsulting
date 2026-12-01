@@ -32,8 +32,8 @@ const builtinSectionDefinitions = BUILTIN_SECTION_TYPES.map(type=>Object.freeze(
  referenceFields:type==='media-text'?{media:mediaReferenceSchema.optional()}:itemSchemas[type]?{items:z.array(z.strictObject({id:itemId,...(type==='gallery'?{media:mediaReferenceSchema}:{})}))}:{},
  defaultReference:()=>itemSchemas[type]?{items:[]}:{},
  richFields:Object.freeze([{path:['eyebrow'],inline:true},...(type==='media-text'?[{path:['body'],inline:false},{path:['image','caption'],inline:true}]:type==='rich-text'?[{path:['body'],inline:false}]:[{path:['description'],inline:true}]),...(itemSchemas[type]?[{path:['items','*',type==='gallery'?'caption':type==='faq'?'answer':'body'],inline:type==='gallery'}]:[])]),
- ...(itemSchemas[type]?{itemCopySchema:itemSchemas[type],defaultItemCopy:()=>type==='gallery'?{alt:'Describe this image',caption:''}:type==='faq'?{question:'New question',answer:'New answer'}:{title:'New step',body:'Describe this step'}}:{}),
- defaultCopy:()=>({title:'New section',...(['rich-text','media-text'].includes(type)?{body:type==='media-text'?'Describe this section':''}:{description:''}),...(itemSchemas[type]?{items:[]}:{}),...(type==='cta'?{link:{label:'Contact us',href:'/contact'}}:{})}),
+ ...(itemSchemas[type]?{itemCopySchema:itemSchemas[type],defaultItemCopy:(locale)=>type==='gallery'?{alt:locale==='el'?'Περιγράψτε την εικόνα':'Describe this image',caption:''}:type==='faq'?{question:locale==='el'?'Νέα ερώτηση':'New question',answer:locale==='el'?'Νέα απάντηση':'New answer'}:{title:locale==='el'?'Νέο βήμα':'New step',body:locale==='el'?'Περιγράψτε το βήμα':'Describe this step'}}:{}),
+ defaultCopy:(locale)=>({title:locale==='el'?'Νέα ενότητα':'New section',...(['rich-text','media-text'].includes(type)?{body:type==='media-text'?(locale==='el'?'Περιγράψτε την ενότητα':'Describe this section'):''}:{description:''}),...(itemSchemas[type]?{items:[]}:{}),...(type==='cta'?{link:{label:locale==='el'?'Επικοινωνήστε μαζί μας':'Contact us',href:'/contact'}}:{})}),
 }));
 
 export function createSectionRegistry(definitions) {

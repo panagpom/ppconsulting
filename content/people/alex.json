@@ -2,19 +2,9 @@
   "contentId": "alex",
   "slug": "alex-example",
   "status": "published",
-  "title": "PPConsulting editorial team",
-  "description": "Articles from PPConsulting on accounting and business planning.",
-  "body": "Browse PPConsulting articles on accounting, financial organisation and business planning.",
+  "title": "Συντακτική ομάδα PPConsulting",
+  "description": "Άρθρα της PPConsulting για τη λογιστική και τον επιχειρηματικό σχεδιασμό.",
+  "body": "Διαβάστε άρθρα της PPConsulting για τη λογιστική, την οικονομική οργάνωση και τον επιχειρηματικό σχεδιασμό.",
   "seoDescription": "",
-  "role": "Accounting and consulting",
-  "translations": {
-    "el": {
-      "status": "published",
-      "title": "Συντακτική ομάδα PPConsulting",
-      "description": "Άρθρα της PPConsulting για τη λογιστική και τον επιχειρηματικό σχεδιασμό.",
-      "body": "Διαβάστε άρθρα της PPConsulting για τη λογιστική, την οικονομική οργάνωση και τον επιχειρηματικό σχεδιασμό.",
-      "seoDescription": "",
-      "role": "Λογιστική και συμβουλευτική"
-    }
-  }
+  "role": "Λογιστική και συμβουλευτική"
 }

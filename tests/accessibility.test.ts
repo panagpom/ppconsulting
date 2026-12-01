@@ -16,8 +16,8 @@ it('persists only appearance choices and handles unavailable browser storage',()
  expect(savePreferences(store,key,DEFAULT_PREFERENCES)).toBe(true);expect(values.has(key)).toBe(false);
  const blocked={getItem(){throw Error('blocked')},setItem(){throw Error('blocked')},removeItem(){throw Error('blocked')}};expect(readPreferences(blocked,key)).toEqual(DEFAULT_PREFERENCES);expect(savePreferences(blocked,key,DEFAULT_PREFERENCES)).toBe(false);
 });
-it('settings control launcher placement consistently across languages',()=>{
+it('settings control launcher placement in Greek',()=>{
  const project=parseProject(JSON.parse(readFileSync('project.json','utf8')));const snapshot=readContent(process.cwd(),project);const settings=settingsSchema.parse({...snapshot.settings,accessibility:{enabled:true,position:'right-middle'}});snapshot.settings=settings;
- for(const locale of ['en','el'])expect(localizeContent(snapshot,locale,project).settings.accessibility).toEqual({enabled:true,position:'right-middle'});
+ expect(localizeContent(snapshot,'el',project).settings.accessibility).toEqual({enabled:true,position:'right-middle'});
  expect(()=>settingsSchema.parse({...snapshot.settings,accessibility:{enabled:true,position:'anywhere'}})).toThrow();
 });

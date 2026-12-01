@@ -33,7 +33,7 @@ export function pages(p: ProjectConfig) {
         name,
         label: name,
         ...(name === 'standard'
-          ? { ui: { defaultItem: createStandardPageDefaults } }
+          ? { ui: { defaultItem: () => createStandardPageDefaults(p.locale) } }
           : {}),
         fields: correctionFields(
           withTranslations(

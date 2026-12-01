@@ -4,6 +4,7 @@
   "AGENTS.md",
   "apps/site/astro.config.mjs",
   "apps/site/package.json",
+  "apps/site/public/_redirects",
   "apps/site/public/fonts/lato/OFL.txt",
   "apps/site/public/fonts/lato/lato-400-normal.woff2",
   "apps/site/public/fonts/lato/lato-500-normal.woff2",

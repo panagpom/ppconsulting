@@ -37,6 +37,7 @@ export function SectionMediaControls({
   sectionId,
   itemId,
   adding = false,
+  locale,
 }: any) {
   const values = useValues(tinaForm),
     section = values.sections.find((s: any) => s.id === sectionId);
@@ -81,7 +82,7 @@ export function SectionMediaControls({
                 const id = 'item_' + crypto.randomUUID().replaceAll('-', '');
                 return addSectionItem(v, sectionId, {
                   id,
-                  copy: newItemCopy('gallery', id),
+                  copy: newItemCopy('gallery', id, false, locale),
                   media,
                 });
               }

@@ -4,7 +4,7 @@
   "slug": "insights",
   "status": "published",
   "meta": {
-    "title": "Journal",
+    "title": "Άρθρα",
     "seoDescription": "",
     "noindex": false
   },
@@ -34,43 +34,16 @@
       {
         "id": "intro",
         "_template": "hero",
-        "title": "Useful ideas.\nA fresh perspective.",
-        "eyebrow": "The journal",
-        "description": "Stories, practical guidance, and a few things worth thinking about\\."
+        "title": "Χρήσιμες ιδέες.\nΜια νέα οπτική.",
+        "eyebrow": "Τα άρθρα μας",
+        "description": "Ιστορίες, πρακτικές συμβουλές και ιδέες που αξίζουν την προσοχή σας\\."
       },
       {
         "id": "articles",
         "_template": "article-list",
-        "title": "All articles",
+        "title": "Όλα τα άρθρα",
         "description": ""
       }
     ]
-  },
-  "translations": {
-    "el": {
-      "status": "published",
-      "meta": {
-        "title": "Άρθρα",
-        "seoDescription": "",
-        "noindex": false
-      },
-      "copy": {
-        "sections": [
-          {
-            "id": "intro",
-            "_template": "hero",
-            "title": "Χρήσιμες ιδέες.\nΜια νέα οπτική.",
-            "eyebrow": "Τα άρθρα μας",
-            "description": "Ιστορίες, πρακτικές συμβουλές και ιδέες που αξίζουν την προσοχή σας\\."
-          },
-          {
-            "id": "articles",
-            "_template": "article-list",
-            "title": "Όλα τα άρθρα",
-            "description": ""
-          }
-        ]
-      }
-    }
   }
 }

@@ -1,0 +1,3 @@
+/en /el 301
+/en/ /el 301
+/en/* /el/:splat 301

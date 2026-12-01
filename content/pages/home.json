@@ -3,7 +3,7 @@
   "slug": "",
   "status": "published",
   "meta": {
-    "title": "Accounting and financial consulting",
+    "title": "Λογιστική και οικονομική συμβουλευτική",
     "seoDescription": "",
     "noindex": false
   },
@@ -174,18 +174,18 @@
     "sections": [
       {
         "id": "hero",
-        "title": "Let’s plan\nyour next step together.",
+        "title": "Το επόμενο βήμα σας,\nτο σχεδιάζουμε μαζί.",
         "description": "",
-        "eyebrow": "By your side as your business grows",
+        "eyebrow": "Δίπλα στην επιχείρησή σας",
         "actions": [
           {
-            "label": "Funding & investment projects",
-            "caption": "Give your idea a clear direction.",
+            "label": "ΕΣΠΑ & επενδυτικά σχέδια",
+            "caption": "Η ιδέα σας, με ξεκάθαρη κατεύθυνση.",
             "href": "/offerings/funding-support"
           },
           {
-            "label": "Accounting & tax support",
-            "caption": "A partner for the day-to-day needs of your business.",
+            "label": "Λογιστική & φορολογική στήριξη",
+            "caption": "Ένας συνεργάτης για όσα χρειάζεται η επιχείρησή σας.",
             "href": "/offerings/accounting-support"
           }
         ],
@@ -193,32 +193,32 @@
       },
       {
         "id": "services",
-        "title": "Your business,\nat the centre.",
+        "title": "Η επιχείρησή σας,\nστο επίκεντρο.",
         "description": "",
-        "eyebrow": "A COMPLETE VIEW",
+        "eyebrow": "ΜΙΑ ΣΥΝΟΛΙΚΗ ΜΑΤΙΑ",
         "_template": "offering-list",
         "orbit": [
           {
-            "label": "Funding & investment projects",
-            "description": "From the first idea to preparing your funding application.",
+            "label": "ΕΣΠΑ & επενδυτικά σχέδια",
+            "description": "Από την ιδέα και τη χρηματοδότηση στην οργάνωση του φακέλου σας.",
             "href": "/offerings/funding-support",
             "icon": "funding"
           },
           {
-            "label": "Accounting & tax support",
-            "description": "Clear accounts and a practical view of your obligations.",
+            "label": "Λογιστική & φορολογική υποστήριξη",
+            "description": "Οι αριθμοί και οι υποχρεώσεις σας, οργανωμένα και κατανοητά.",
             "href": "/offerings/accounting-support",
             "icon": "accounting"
           },
           {
-            "label": "Payroll & business organisation",
-            "description": "Support with the processes that keep your business running.",
+            "label": "Μισθοδοσία & οργάνωση επιχείρησης",
+            "description": "Φροντίδα για τις διαδικασίες που στηρίζουν την καθημερινότητά σας.",
             "href": "/offerings/accounting-support",
             "icon": "payroll"
           },
           {
-            "label": "Business advice & planning",
-            "description": "Talk through your options and decide what comes next.",
+            "label": "Συμβουλευτική & επιχειρηματικός σχεδιασμός",
+            "description": "Συζητούμε τις επιλογές σας και χαράζουμε μια σαφή κατεύθυνση.",
             "href": "/offerings/business-consulting",
             "icon": "advice"
           }
@@ -227,332 +227,135 @@
       {
         "id": "people",
         "_template": "media-text",
-        "title": "Good partnerships\nstart with people.",
-        "eyebrow": "WHO WE ARE",
-        "body": "Before we talk about solutions, we’d like to get to know you.\n\nAt PPConsulting, we listen to what’s on your mind and take time to understand your day-to-day work. We keep in touch, answer in plain language and agree what happens next.",
+        "title": "Η συνεργασία ξεκινά\nαπό τους ανθρώπους.",
+        "eyebrow": "ΠΟΙΟΙ ΕΙΜΑΣΤΕ",
+        "body": "Πριν μιλήσουμε για λύσεις, θέλουμε να γνωρίσουμε εσάς.\n\nΣτην PPConsulting ακούμε όσα σας απασχολούν και αφιερώνουμε χρόνο για να καταλάβουμε την καθημερινότητα της επιχείρησής σας. Χτίζουμε τη συνεργασία μας με προσωπική επικοινωνία, απλές απαντήσεις και ξεκάθαρες συνεννοήσεις.",
         "image": {
-          "alt": "Two people meeting in an office"
+          "alt": "Δύο άνθρωποι σε συνάντηση στο γραφείο"
         },
         "link": {
-          "label": "Meet us",
+          "label": "Γνωρίστε μας",
           "href": "/about"
         }
       },
       {
         "id": "stats",
         "_template": "steps",
-        "title": "Our experience",
+        "title": "Η εμπειρία μας",
         "description": "",
         "items": [
           {
             "id": "experience",
             "title": "—",
-            "body": "Years of experience"
+            "body": "Χρόνια εμπειρίας"
           },
           {
             "id": "clients",
             "title": "—",
-            "body": "Businesses we support"
+            "body": "Επιχειρήσεις που μας εμπιστεύονται"
           },
           {
             "id": "projects",
             "title": "—",
-            "body": "Investment projects"
+            "body": "Επενδυτικά σχέδια"
           },
           {
             "id": "partners",
             "title": "—",
-            "body": "Partners by your side"
+            "body": "Συνεργάτες στο πλευρό σας"
           }
         ]
       },
       {
         "id": "insights",
         "_template": "article-list",
-        "title": "Updates\nfor your business.",
+        "title": "Ενημέρωση για όσα αξίζει\nνα γνωρίζετε για την επιχείρησή σας.",
         "description": "",
         "link": {
-          "label": "All articles",
+          "label": "Όλα τα άρθρα",
           "href": "/insights"
         }
       },
       {
         "id": "closing",
         "_template": "cta",
-        "title": "Thinking about your\nnext business step?",
+        "title": "Σκέφτεστε το επόμενο βήμα\nγια την επιχείρησή σας;",
         "description": "",
         "link": {
-          "label": "Get in touch",
+          "label": "Επικοινωνήστε μαζί μας",
           "href": "/contact"
         }
       },
       {
         "id": "perspective",
-        "title": "A clearer view.\nA considered next step.",
-        "body": "A business decision starts with the whole picture: day-to-day obligations, available resources, and what comes next. We bring these conversations together, with a practical plan you can follow.\n",
-        "eyebrow": "Our perspective\n",
+        "title": "Συνολική εικόνα.\nΟυσιαστικό επόμενο βήμα.",
+        "body": "Μια επιχειρηματική απόφαση ξεκινά με τη συνολική εικόνα: τις καθημερινές υποχρεώσεις, τους διαθέσιμους πόρους και το επόμενο βήμα. Συνδέουμε αυτά τα θέματα σε ένα πρακτικό σχέδιο που μπορείτε να ακολουθήσετε.\n",
+        "eyebrow": "Η οπτική μας\n",
         "_template": "rich-text"
       },
       {
         "id": "approach",
-        "title": "Behind every number,\nthere is a person.",
-        "description": "We listen to your priorities, make the options clear, and agree practical next steps. One point of contact, from the first conversation onwards.\n",
+        "title": "Πίσω από κάθε αριθμό,\nβλέπουμε τον άνθρωπο.",
+        "description": "Ακούμε τις προτεραιότητές σας, εξηγούμε τις επιλογές και συμφωνούμε συγκεκριμένα επόμενα βήματα. Ένα σταθερό σημείο επικοινωνίας, από την πρώτη συζήτηση.\n",
         "items": [
           {
             "id": "item_1",
-            "title": "Listen and understand",
-            "body": "We start with your situation, your priorities, and what you want to achieve.\n"
+            "title": "Ακούμε και κατανοούμε",
+            "body": "Ξεκινάμε από εσάς: την κατάσταση, τις προτεραιότητες και τους στόχους σας.\n"
           },
           {
             "id": "item_2",
-            "title": "Plan with clarity",
-            "body": "We agree the scope, the responsibilities, and a practical way forward.\n"
+            "title": "Σχεδιάζουμε με σαφήνεια",
+            "body": "Συμφωνούμε το πλαίσιο συνεργασίας, τις ευθύνες και τα συγκεκριμένα επόμενα βήματα.\n"
           },
           {
             "id": "item_3",
-            "title": "Move forward together",
-            "body": "We keep the conversation open as your business and circumstances change.\n"
+            "title": "Προχωράμε μαζί",
+            "body": "Κρατάμε την επικοινωνία ανοιχτή καθώς η επιχείρηση και οι ανάγκες σας εξελίσσονται.\n"
           }
         ],
         "link": {
-          "label": "A little about us",
+          "label": "Λίγα λόγια για εμάς",
           "href": "/about"
         },
-        "eyebrow": "Our method\n",
+        "eyebrow": "Ο τρόπος μας\n",
         "_template": "steps"
       },
       {
         "id": "questions",
-        "title": "Your questions.\nStraightforward answers.",
+        "title": "Οι απορίες σας.\nΜε απλές απαντήσεις.",
         "description": "",
         "items": [
           {
             "id": "item_1",
-            "question": "Can we work together remotely?",
-            "answer": "We can begin with a call or an online meeting. We will agree how to share documents securely and how to keep in touch.\n"
+            "question": "Μπορούμε να συνεργαστούμε εξ αποστάσεως;",
+            "answer": "Μπορούμε να ξεκινήσουμε με ένα τηλεφώνημα ή μια διαδικτυακή συνάντηση. Συμφωνούμε τον ασφαλή τρόπο ανταλλαγής εγγράφων και τη συχνότητα επικοινωνίας.\n"
           },
           {
             "id": "item_2",
-            "question": "Do you support new businesses?",
-            "answer": "Yes. The first conversation helps us understand your idea and identify the accounting, planning, and organisational support you need.\n"
+            "question": "Αναλαμβάνετε και νέες επιχειρήσεις;",
+            "answer": "Ναι. Στην πρώτη συζήτηση γνωρίζουμε την ιδέα σας και εντοπίζουμε τις ανάγκες λογιστικής υποστήριξης, οργάνωσης και σχεδιασμού.\n"
           },
           {
             "id": "item_3",
-            "question": "How is the cost of working together agreed?",
-            "answer": "We discuss the scope and frequency of the work first, then provide a proposal with the services and fees clearly set out.\n"
+            "question": "Πώς διαμορφώνεται το κόστος συνεργασίας;",
+            "answer": "Συζητούμε πρώτα το αντικείμενο και τη συχνότητα της συνεργασίας. Στη συνέχεια παρουσιάζουμε πρόταση με σαφή περιγραφή των υπηρεσιών και της αμοιβής.\n"
           },
           {
             "id": "item_4",
-            "question": "What do I need for the first conversation?",
-            "answer": "A short description of your situation and the topics you want to discuss is enough. We will explain which documents are needed later through a suitable channel.\n"
+            "question": "Τι χρειάζεται για την πρώτη επικοινωνία;",
+            "answer": "Αρκεί μια σύντομη περιγραφή της κατάστασης και των θεμάτων που σας ενδιαφέρουν. Θα εξηγήσουμε ποια δικαιολογητικά χρειάζονται αργότερα, μέσω κατάλληλου καναλιού.\n"
           }
         ],
-        "eyebrow": "Common questions\n",
-        "contactTitle": "Have another question?",
+        "eyebrow": "Συχνές ερωτήσεις\n",
+        "contactTitle": "Έχετε κάποια άλλη ερώτηση;",
         "link": {
-          "label": "Get in touch",
+          "label": "Επικοινωνία",
           "href": "/contact"
         },
         "_template": "faq"
       }
     ]
-  },
-  "translations": {
-    "el": {
-      "status": "published",
-      "meta": {
-        "title": "Λογιστική και οικονομική συμβουλευτική",
-        "seoDescription": "",
-        "noindex": false
-      },
-      "copy": {
-        "sections": [
-          {
-            "id": "hero",
-            "title": "Το επόμενο βήμα σας,\nτο σχεδιάζουμε μαζί.",
-            "description": "",
-            "eyebrow": "Δίπλα στην επιχείρησή σας",
-            "actions": [
-              {
-                "label": "ΕΣΠΑ & επενδυτικά σχέδια",
-                "caption": "Η ιδέα σας, με ξεκάθαρη κατεύθυνση.",
-                "href": "/offerings/funding-support"
-              },
-              {
-                "label": "Λογιστική & φορολογική στήριξη",
-                "caption": "Ένας συνεργάτης για όσα χρειάζεται η επιχείρησή σας.",
-                "href": "/offerings/accounting-support"
-              }
-            ],
-            "_template": "hero"
-          },
-          {
-            "id": "services",
-            "title": "Η επιχείρησή σας,\nστο επίκεντρο.",
-            "description": "",
-            "eyebrow": "ΜΙΑ ΣΥΝΟΛΙΚΗ ΜΑΤΙΑ",
-            "_template": "offering-list",
-            "orbit": [
-              {
-                "label": "ΕΣΠΑ & επενδυτικά σχέδια",
-                "description": "Από την ιδέα και τη χρηματοδότηση στην οργάνωση του φακέλου σας.",
-                "href": "/offerings/funding-support",
-                "icon": "funding"
-              },
-              {
-                "label": "Λογιστική & φορολογική υποστήριξη",
-                "description": "Οι αριθμοί και οι υποχρεώσεις σας, οργανωμένα και κατανοητά.",
-                "href": "/offerings/accounting-support",
-                "icon": "accounting"
-              },
-              {
-                "label": "Μισθοδοσία & οργάνωση επιχείρησης",
-                "description": "Φροντίδα για τις διαδικασίες που στηρίζουν την καθημερινότητά σας.",
-                "href": "/offerings/accounting-support",
-                "icon": "payroll"
-              },
-              {
-                "label": "Συμβουλευτική & επιχειρηματικός σχεδιασμός",
-                "description": "Συζητούμε τις επιλογές σας και χαράζουμε μια σαφή κατεύθυνση.",
-                "href": "/offerings/business-consulting",
-                "icon": "advice"
-              }
-            ]
-          },
-          {
-            "id": "people",
-            "_template": "media-text",
-            "title": "Η συνεργασία ξεκινά\nαπό τους ανθρώπους.",
-            "eyebrow": "ΠΟΙΟΙ ΕΙΜΑΣΤΕ",
-            "body": "Πριν μιλήσουμε για λύσεις, θέλουμε να γνωρίσουμε εσάς.\n\nΣτην PPConsulting ακούμε όσα σας απασχολούν και αφιερώνουμε χρόνο για να καταλάβουμε την καθημερινότητα της επιχείρησής σας. Χτίζουμε τη συνεργασία μας με προσωπική επικοινωνία, απλές απαντήσεις και ξεκάθαρες συνεννοήσεις.",
-            "image": {
-              "alt": "Δύο άνθρωποι σε συνάντηση στο γραφείο"
-            },
-            "link": {
-              "label": "Γνωρίστε μας",
-              "href": "/about"
-            }
-          },
-          {
-            "id": "stats",
-            "_template": "steps",
-            "title": "Η εμπειρία μας",
-            "description": "",
-            "items": [
-              {
-                "id": "experience",
-                "title": "—",
-                "body": "Χρόνια εμπειρίας"
-              },
-              {
-                "id": "clients",
-                "title": "—",
-                "body": "Επιχειρήσεις που μας εμπιστεύονται"
-              },
-              {
-                "id": "projects",
-                "title": "—",
-                "body": "Επενδυτικά σχέδια"
-              },
-              {
-                "id": "partners",
-                "title": "—",
-                "body": "Συνεργάτες στο πλευρό σας"
-              }
-            ]
-          },
-          {
-            "id": "insights",
-            "_template": "article-list",
-            "title": "Ενημέρωση για όσα αξίζει\nνα γνωρίζετε για την επιχείρησή σας.",
-            "description": "",
-            "link": {
-              "label": "Όλα τα άρθρα",
-              "href": "/insights"
-            }
-          },
-          {
-            "id": "closing",
-            "_template": "cta",
-            "title": "Σκέφτεστε το επόμενο βήμα\nγια την επιχείρησή σας;",
-            "description": "",
-            "link": {
-              "label": "Επικοινωνήστε μαζί μας",
-              "href": "/contact"
-            }
-          },
-          {
-            "id": "perspective",
-            "title": "Συνολική εικόνα.\nΟυσιαστικό επόμενο βήμα.",
-            "body": "Μια επιχειρηματική απόφαση ξεκινά με τη συνολική εικόνα: τις καθημερινές υποχρεώσεις, τους διαθέσιμους πόρους και το επόμενο βήμα. Συνδέουμε αυτά τα θέματα σε ένα πρακτικό σχέδιο που μπορείτε να ακολουθήσετε.\n",
-            "eyebrow": "Η οπτική μας\n",
-            "_template": "rich-text"
-          },
-          {
-            "id": "approach",
-            "title": "Πίσω από κάθε αριθμό,\nβλέπουμε τον άνθρωπο.",
-            "description": "Ακούμε τις προτεραιότητές σας, εξηγούμε τις επιλογές και συμφωνούμε συγκεκριμένα επόμενα βήματα. Ένα σταθερό σημείο επικοινωνίας, από την πρώτη συζήτηση.\n",
-            "items": [
-              {
-                "id": "item_1",
-                "title": "Ακούμε και κατανοούμε",
-                "body": "Ξεκινάμε από εσάς: την κατάσταση, τις προτεραιότητες και τους στόχους σας.\n"
-              },
-              {
-                "id": "item_2",
-                "title": "Σχεδιάζουμε με σαφήνεια",
-                "body": "Συμφωνούμε το πλαίσιο συνεργασίας, τις ευθύνες και τα συγκεκριμένα επόμενα βήματα.\n"
-              },
-              {
-                "id": "item_3",
-                "title": "Προχωράμε μαζί",
-                "body": "Κρατάμε την επικοινωνία ανοιχτή καθώς η επιχείρηση και οι ανάγκες σας εξελίσσονται.\n"
-              }
-            ],
-            "link": {
-              "label": "Λίγα λόγια για εμάς",
-              "href": "/about"
-            },
-            "eyebrow": "Ο τρόπος μας\n",
-            "_template": "steps"
-          },
-          {
-            "id": "questions",
-            "title": "Οι απορίες σας.\nΜε απλές απαντήσεις.",
-            "description": "",
-            "items": [
-              {
-                "id": "item_1",
-                "question": "Μπορούμε να συνεργαστούμε εξ αποστάσεως;",
-                "answer": "Μπορούμε να ξεκινήσουμε με ένα τηλεφώνημα ή μια διαδικτυακή συνάντηση. Συμφωνούμε τον ασφαλή τρόπο ανταλλαγής εγγράφων και τη συχνότητα επικοινωνίας.\n"
-              },
-              {
-                "id": "item_2",
-                "question": "Αναλαμβάνετε και νέες επιχειρήσεις;",
-                "answer": "Ναι. Στην πρώτη συζήτηση γνωρίζουμε την ιδέα σας και εντοπίζουμε τις ανάγκες λογιστικής υποστήριξης, οργάνωσης και σχεδιασμού.\n"
-              },
-              {
-                "id": "item_3",
-                "question": "Πώς διαμορφώνεται το κόστος συνεργασίας;",
-                "answer": "Συζητούμε πρώτα το αντικείμενο και τη συχνότητα της συνεργασίας. Στη συνέχεια παρουσιάζουμε πρόταση με σαφή περιγραφή των υπηρεσιών και της αμοιβής.\n"
-              },
-              {
-                "id": "item_4",
-                "question": "Τι χρειάζεται για την πρώτη επικοινωνία;",
-                "answer": "Αρκεί μια σύντομη περιγραφή της κατάστασης και των θεμάτων που σας ενδιαφέρουν. Θα εξηγήσουμε ποια δικαιολογητικά χρειάζονται αργότερα, μέσω κατάλληλου καναλιού.\n"
-              }
-            ],
-            "eyebrow": "Συχνές ερωτήσεις\n",
-            "contactTitle": "Έχετε κάποια άλλη ερώτηση;",
-            "link": {
-              "label": "Επικοινωνία",
-              "href": "/contact"
-            },
-            "_template": "faq"
-          }
-        ]
-      }
-    }
   },
   "_template": "home"
 }

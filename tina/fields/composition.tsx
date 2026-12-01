@@ -92,13 +92,14 @@ export function applyComposition(
   operation: (values: CompositionDraft) => CompositionDraft,
 ) {
   const before = form.getState().values;
-  const after = operation({
+  const input = {
     ...before,
     translations: before.translations || {},
-  });
+  };
+  const after = operation(input);
   form.batch(() => {
     for (const key of ['sections', 'copy', 'translations'] as const)
-      if (after[key] !== before[key]) form.change(key, after[key]);
+      if (after[key] !== input[key]) form.change(key, after[key]);
   });
 }
 export function availableSections(articles: boolean, project?:ProjectConfig) {
@@ -110,10 +111,11 @@ export function appendSection(
   values: CompositionDraft,
   type: SectionType,
   afterId: string,
+  locale?: string,
 ) {
   const id = 'section_' + crypto.randomUUID().replaceAll('-', '');
   const d = definition(type);
-  const defaults = d.defaultCopy();
+  const defaults = d.defaultCopy(locale);
   const copy: CompositionCopyEntry = {
     id,
     _template: d.nativeName as NativeSectionType,
@@ -277,7 +279,7 @@ export function SectionControls({
         h('label',{},' Layout ',h('select',{value:section.variant,onChange:(e:any)=>run(v=>setSectionVariant(v,section.id,e.target.value))},...definition(section._template).variants.map(variant=>h('option',{key:variant,value:variant},variant)))),
         h('details',{},h('summary',{},'Background colour and image'),h(RegisteredFields,{tinaForm,fields:appearanceChildFields(field,index,section.variant==='split')})),
         definition(section._template).type==='media-text' && h(SectionMediaControls,{tinaForm,sectionId:section.id}),
-        definition(section._template).itemCopySchema && h(SectionItemsControls,{tinaForm,sectionId:section.id}),
+        definition(section._template).itemCopySchema && h(SectionItemsControls,{tinaForm,sectionId:section.id,locale:project?.locale}),
         h(
           'button',
           {
@@ -345,7 +347,7 @@ export function SectionControls({
               value: '',
               onChange: (e: any) => {
                 if (e.target.value)
-                  run((v) => appendSection(v, e.target.value, section.id));
+                  run((v) => appendSection(v, e.target.value, section.id, project?.locale));
               },
             },
             h('option', { value: '' }, 'Choose section type'),

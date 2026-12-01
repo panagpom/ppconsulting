@@ -4,7 +4,7 @@
   "slug": "contact",
   "status": "published",
   "meta": {
-    "title": "Let’s talk",
+    "title": "Ας μιλήσουμε",
     "seoDescription": "",
     "noindex": false
   },
@@ -31,31 +31,10 @@
       {
         "id": "intro",
         "_template": "hero",
-        "title": "A conversation.\nA good beginning.",
-        "eyebrow": "We’re here to help",
-        "description": "Tell us a little about what you have in mind\\. We’ll help you find the next step\\."
+        "title": "Μια συζήτηση.\nΜια καλή αρχή.",
+        "eyebrow": "Είμαστε εδώ για να βοηθήσουμε",
+        "description": "Πείτε μας τι έχετε στο μυαλό σας\\. Θα σας βοηθήσουμε να βρείτε το επόμενο βήμα\\."
       }
     ]
-  },
-  "translations": {
-    "el": {
-      "status": "published",
-      "meta": {
-        "title": "Ας μιλήσουμε",
-        "seoDescription": "",
-        "noindex": false
-      },
-      "copy": {
-        "sections": [
-          {
-            "id": "intro",
-            "_template": "hero",
-            "title": "Μια συζήτηση.\nΜια καλή αρχή.",
-            "eyebrow": "Είμαστε εδώ για να βοηθήσουμε",
-            "description": "Πείτε μας τι έχετε στο μυαλό σας\\. Θα σας βοηθήσουμε να βρείτε το επόμενο βήμα\\."
-          }
-        ]
-      }
-    }
   }
 }

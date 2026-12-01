@@ -9,12 +9,8 @@
     "newsletterPrompt": true,
     "visitorPreferences": true
   },
-  "locale": "en",
+  "locale": "el",
   "languages": [
-    {
-      "code": "en",
-      "label": "English"
-    },
     {
       "code": "el",
       "label": "Ελληνικά"
@@ -137,7 +133,7 @@
   "interests": [
     {
       "id": "updates",
-      "label": "Useful updates"
+      "label": "Χρήσιμες ενημερώσεις"
     }
   ]
 }

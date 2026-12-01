@@ -1,0 +1,36 @@
+/* Expanded navigation from tablet widths; social destinations come from Settings. */
+.header-social{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.header-social a{display:grid;place-items:center;width:32px;height:32px;color:#425878;border-radius:50%;transition:color .15s,background .15s}
+.header-social a:hover{color:#087f95;background:#eaf5f6}
+.header-social svg{width:18px;height:18px;display:block}
+.header-actions>.header-social{border-right:1px solid #dce6ea;padding-right:12px;margin-right:0}
+.header-row{gap:25px}
+.desktop-nav{gap:22px;text-transform:none;font-size:14px;white-space:nowrap}
+.header-actions{gap:17px}
+.button.compact{text-transform:none;font-size:14px;white-space:nowrap}
+.ae-utility>.header-social{display:none}
+@media(min-width:768px){.desktop-nav{display:flex}.menu-toggle{display:none}.header-actions>.button{display:inline-flex}}
+@media(min-width:768px) and (max-width:1199px){
+ :root{--header:151px}
+ .site-header{height:151px}
+ .ae-utility{height:33px}
+ .header-row{height:118px;display:grid;grid-template-columns:1fr auto;grid-template-rows:70px 48px;gap:0 22px}
+ .brand{grid-column:1;grid-row:1;justify-self:start;font-size:27px}
+ .header-actions{grid-column:2;grid-row:1;margin-left:0;gap:18px}
+ .desktop-nav{grid-column:1/3;grid-row:2;justify-self:stretch;margin:0;border-top:1px solid #e6edf0;justify-content:center;gap:42px;font-size:14px;height:48px;align-items:center}
+ html{scroll-padding-top:165px}
+}
+@media(min-width:1200px){.brand{font-size:28px}.brand svg{width:28px}.desktop-nav{gap:21px;font-size:13px}.header-actions{gap:13px}.button.compact{font-size:13px}.header-actions>.header-social{padding-right:9px}.header-social a{width:30px;height:30px}.header-row{gap:22px}}
+@media(max-width:767px){
+ .header-actions>.header-social{display:none}
+ .ae-utility>.header-social{display:flex}
+ .ae-utility>span:last-of-type{display:none}
+ .ae-utility .header-social{gap:3px}
+ .ae-utility .header-social a{width:25px;height:25px}
+ .ae-utility .header-social svg{width:14px;height:14px}
+ .header-row{display:flex;gap:12px}
+ .desktop-nav{display:none}
+ .header-actions{margin-left:auto;gap:13px}
+ .header-actions>.button{display:none}
+ .menu-toggle{display:block}
+}

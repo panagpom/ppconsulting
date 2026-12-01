@@ -37,7 +37,7 @@ export function settings(p: ProjectConfig) {
         object('contact', contactFields()),
         { ...object('social', socialFields()), label: 'Social channels' },
         navigation(),
-        object(
+        ...(p.languages.length > 1 ? [object(
           'translations',
           p.languages
             .filter((l) => l.code !== p.locale)
@@ -45,7 +45,7 @@ export function settings(p: ProjectConfig) {
               ...object(l.code.replaceAll('-', '_'), translated),
               label: l.label,
             })),
-        ),
+        )] : []),
       ],
       p,
       true,

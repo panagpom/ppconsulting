@@ -12,23 +12,23 @@
     "dismissDays": 30,
     "acceptedDays": 180,
     "interestId": "updates",
-    "title": "Good ideas, now and then.",
-    "body": "Practical perspectives on your next financial step. Choose to receive occasional email updates.\n",
-    "footerPrompt": "Useful ideas and updates in your inbox.\n",
+    "title": "Καλές ιδέες, πού και πού.",
+    "body": "Χρήσιμες ιδέες και πρακτικές ενημερώσεις για την επιχείρηση και τα οικονομικά σας.\n",
+    "footerPrompt": "Χρήσιμες ιδέες και ενημερώσεις στο email σας.\n",
     "emailLabel": "Email",
-    "submitLabel": "Send me useful updates",
-    "consentLabel": "I agree to receive these updates. I can unsubscribe at any time.",
-    "privacyLinkLabel": "Privacy notice",
-    "dismissLabel": "Maybe later",
-    "successTitle": "Check your inbox",
-    "successBody": "If appropriate, check your inbox for a confirmation link. Your subscription starts only after you confirm.\n",
-    "subscriberTypeLabel": "I’m signing up as…",
-    "individualLabel": "Individual",
-    "businessLabel": "Business"
+    "submitLabel": "Θέλω χρήσιμες ενημερώσεις",
+    "consentLabel": "Συμφωνώ να λαμβάνω αυτές τις ενημερώσεις. Μπορώ να διαγραφώ οποιαδήποτε στιγμή.",
+    "privacyLinkLabel": "Πολιτική απορρήτου",
+    "dismissLabel": "Ίσως αργότερα",
+    "successTitle": "Ελέγξτε το email σας",
+    "successBody": "Αν χρειάζεται επιβεβαίωση, θα λάβετε email με σχετικό σύνδεσμο. Η εγγραφή ολοκληρώνεται μόνο αφού επιβεβαιώσετε.\n",
+    "subscriberTypeLabel": "Εγγράφεστε ως…",
+    "individualLabel": "Ιδιώτης",
+    "businessLabel": "Επιχείρηση"
   },
   "brand": {
     "name": "PPConsulting",
-    "tagline": "Accounting support and financial planning, built around the needs of your business and your everyday life.",
+    "tagline": "Λογιστική υποστήριξη και οικονομικός σχεδιασμός, με επίκεντρο τις ανάγκες της επιχείρησης και της καθημερινότητάς σας.",
     "logo": "/uploads/ppconsulting-logo.png",
     "logoRetina": "/uploads/ppconsulting-logo-2x.png"
   },
@@ -40,7 +40,7 @@
   "contact": {
     "email": "panagpom@gmail.com",
     "phone": "+30 693 845 3031",
-    "address": "Greece · Online and in person"
+    "address": "Ελλάδα · Διαδικτυακά και από κοντά"
   },
   "social": {
     "instagram": "https://www.instagram.com/stefanakisvagelis",
@@ -52,73 +52,23 @@
   "navigation": [
     {
       "pageId": "home",
-      "label": "Home"
+      "label": "Αρχική"
     },
     {
       "pageId": "services",
-      "label": "Services"
+      "label": "Υπηρεσίες"
     },
     {
       "pageId": "about",
-      "label": "About"
+      "label": "Σχετικά"
     },
     {
       "pageId": "insights",
-      "label": "Insights"
+      "label": "Άρθρα"
     },
     {
       "pageId": "contact",
-      "label": "Contact"
+      "label": "Επικοινωνία"
     }
-  ],
-  "translations": {
-    "el": {
-      "newsletterPrompt": {
-        "title": "Καλές ιδέες, πού και πού.",
-        "body": "Χρήσιμες ιδέες και πρακτικές ενημερώσεις για την επιχείρηση και τα οικονομικά σας.\n",
-        "footerPrompt": "Χρήσιμες ιδέες και ενημερώσεις στο email σας.\n",
-        "emailLabel": "Email",
-        "submitLabel": "Θέλω χρήσιμες ενημερώσεις",
-        "consentLabel": "Συμφωνώ να λαμβάνω αυτές τις ενημερώσεις. Μπορώ να διαγραφώ οποιαδήποτε στιγμή.",
-        "privacyLinkLabel": "Πολιτική απορρήτου",
-        "dismissLabel": "Ίσως αργότερα",
-        "successTitle": "Ελέγξτε το email σας",
-        "successBody": "Αν χρειάζεται επιβεβαίωση, θα λάβετε email με σχετικό σύνδεσμο. Η εγγραφή ολοκληρώνεται μόνο αφού επιβεβαιώσετε.\n",
-        "subscriberTypeLabel": "Εγγράφεστε ως…",
-        "individualLabel": "Ιδιώτης",
-        "businessLabel": "Επιχείρηση"
-      },
-      "brand": {
-        "tagline": "Λογιστική υποστήριξη και οικονομικός σχεδιασμός, με επίκεντρο τις ανάγκες της επιχείρησης και της καθημερινότητάς σας."
-      },
-      "legal": {
-        "notice": ""
-      },
-      "contact": {
-        "address": "Ελλάδα · Διαδικτυακά και από κοντά"
-      },
-      "navigation": [
-        {
-          "pageId": "home",
-          "label": "Αρχική"
-        },
-        {
-          "pageId": "services",
-          "label": "Υπηρεσίες"
-        },
-        {
-          "pageId": "about",
-          "label": "Σχετικά"
-        },
-        {
-          "pageId": "insights",
-          "label": "Άρθρα"
-        },
-        {
-          "pageId": "contact",
-          "label": "Επικοινωνία"
-        }
-      ]
-    }
-  }
+  ]
 }

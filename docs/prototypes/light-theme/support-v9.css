@@ -1,0 +1,4 @@
+.support-node h3 a{color:inherit;text-decoration:underline;text-decoration-color:#bad9df;text-decoration-thickness:1px;text-underline-offset:5px}
+.support-node h3 a:hover{color:#087f95;text-decoration-color:currentColor}
+.support-node h3 a:focus-visible{outline:2px solid #087f95;outline-offset:5px;border-radius:2px}
+.support-node-link-arrow{display:inline-block;color:#087f95;font-size:.8em;margin-left:6px;white-space:nowrap}

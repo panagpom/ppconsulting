@@ -12,9 +12,9 @@ import { applyComposition, RegisteredFields, useValues } from "./composition";
 import { nativeRichText } from "./rich-text";
 const definition = (type: string) =>
   sectionDefinitions.find((d) => d.type === type || d.nativeName === type)!;
-export function newItemCopy(type: string, id: string, translated = false) {
+export function newItemCopy(type: string, id: string, translated = false, locale?: string) {
   const d = definition(type);
-  const copy: any = { id, ...d.defaultItemCopy!() };
+  const copy: any = { id, ...d.defaultItemCopy!(locale) };
   for (const key of Object.keys(copy)) {
     if (key === "id") continue;
     if (translated) copy[key] = "";
@@ -92,7 +92,7 @@ export function FixedSectionItems({ input, field, tinaForm }: any) {
       : []),
   );
 }
-export function SectionItemsControls({ tinaForm, sectionId }: any) {
+export function SectionItemsControls({ tinaForm, sectionId, locale }: any) {
   const values = useValues(tinaForm);
   const section = values.sections.find((s: any) => s.id === sectionId);
   const [pending, setPending] = useState<string | null>(null);
@@ -165,7 +165,7 @@ export function SectionItemsControls({ tinaForm, sectionId }: any) {
           ),
       ),
     ),
-    section._template==='gallery'?h(SectionMediaControls,{tinaForm,sectionId,adding:true}):h(
+    section._template==='gallery'?h(SectionMediaControls,{tinaForm,sectionId,adding:true,locale}):h(
       "button",
       {
         type: "button",
@@ -174,7 +174,7 @@ export function SectionItemsControls({ tinaForm, sectionId }: any) {
           run((v: any) =>
             addSectionItem(v, sectionId, {
               id,
-              copy: newItemCopy(section._template, id),
+              copy: newItemCopy(section._template, id, false, locale),
             }),
           );
         },

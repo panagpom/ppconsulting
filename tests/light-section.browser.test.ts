@@ -3,9 +3,10 @@ import {chromium} from '@playwright/test';
 import {contrast} from '../packages/design-system/theme-validation.mjs';
 const base=process.env.SITE_TEST_URL;
 const hex=(rgb:string)=>'#'+rgb.match(/[\d.]+/g)!.slice(0,3).map(n=>Math.round(Number(n)).toString(16).padStart(2,'0')).join('');
-it.skipIf(!base)('article rows and homepage titles have readable contrast in EN/EL at both widths',async()=>{
+it.skipIf(!base)('Greek article rows and homepage titles have readable contrast at both widths',async()=>{
  const browser=await chromium.launch({headless:true});
- try{for(const width of [1440,375])for(const locale of ['en','el']){
+ const locale='el';
+ try{for(const width of [1440,375]){
   const page=await browser.newPage({viewport:{width,height:950},reducedMotion:'reduce'});await page.goto(base+'/'+locale+'/insights');
   const section=page.locator('[data-page-section="articles"]');await section.scrollIntoViewIfNeeded();
   const background=await section.evaluate(e=>getComputedStyle(e).backgroundColor);

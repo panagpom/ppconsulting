@@ -1,0 +1,16 @@
+/* Decorative SVG inspired by the supplied light growth-chart reference. */
+.ae-hero{background:radial-gradient(ellipse at 30% 25%,#fff 0%,#fafcfd 35%,#f0f5f6 100%)}
+.pp-chart-background{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.pp-chart-background:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,#93b7c303 0,#93b7c303 1px,transparent 1px,transparent 5px);pointer-events:none}
+.pp-growth-chart{display:block;width:100%;height:100%;opacity:.8}
+.pp-chart-line{stroke-dasharray:1;stroke-dashoffset:0;animation:pp-chart-draw 2.8s cubic-bezier(.22,.65,.3,1) both}
+.pp-chart-area{animation:pp-chart-reveal 2.8s ease-out both}
+.pp-chart-nodes{animation:pp-chart-reveal 2.4s ease-out .25s both}
+.pp-node-halo{transform-box:fill-box;transform-origin:center;animation:pp-chart-glow 4.2s ease-in-out both}
+.pp-chart-lights{animation:pp-chart-light 4.2s ease-out both}
+@keyframes pp-chart-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pp-chart-reveal{from{opacity:0}to{opacity:1}}
+@keyframes pp-chart-glow{0%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.35)}100%{opacity:.7;transform:scale(1)}}
+@keyframes pp-chart-light{from{opacity:0;transform:translateY(7px)}60%{opacity:.85}to{opacity:.55;transform:translateY(0)}}
+@media(max-width:600px){.pp-growth-chart{width:160%;max-width:none;height:70%;position:absolute;right:-20%;top:0;opacity:.65}}
+@media(prefers-reduced-motion:reduce){.pp-chart-background *{animation:none!important;transition:none!important}.pp-chart-line{stroke-dashoffset:0}.pp-chart-area,.pp-chart-nodes{opacity:1}}

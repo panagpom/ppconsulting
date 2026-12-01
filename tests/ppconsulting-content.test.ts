@@ -10,32 +10,49 @@ import {signupSchema} from '../packages/contracts';
 import {createNewsletterRequest} from '../apps/site/src/scripts/newsletter-form';
 import {articleSchema, settingsSchema} from '../packages/content/schemas.mjs';
 import {article} from '../tina/collections/article';
+import {pages} from '../tina/collections/page';
+import {settings} from '../tina/collections/settings';
 import {articleFilename, prepareArticleSave} from '../tina/collections/article-workflow';
 const project=parseProject(JSON.parse(readFileSync('project.json','utf8')));
 const snapshot=()=>readContent(process.cwd(),project);
+const originalArticleSlugs = ['a-good-start', 'the-small-details'];
+
+it('uses Greek as the only public language and as the direct CMS editing language',()=>{
+ expect(project.locale).toBe('el');
+ expect(project.languages.map(language=>language.code)).toEqual(['el']);
+ const source=snapshot();
+ expect(()=>localizeContent(source,'en',project)).toThrow(/Unconfigured locale/);
+ for(const record of [source.settings,...source.pages,...source.articles,...source.offerings,...source.people]) {
+  expect(record.translations).toEqual({});
+ }
+ for(const slug of originalArticleSlugs) {
+  expect(source.articles.find(article=>article.slug===slug)?.title).toMatch(/[Α-ω]/);
+ }
+ for(const fields of [article(project).fields!,settings(project).fields!,...pages(project).templates.map(template=>template.fields)]) {
+  expect(fields.some(field=>field.name==='translations')).toBe(false);
+ }
+});
 
 it('allows undated draft articles and requires a publication date per published language',()=>{
  const existing=JSON.parse(readFileSync('content/articles/a-good-start.json','utf8'));
  const draft={...existing,status:'draft',publishAt:undefined,translations:{
-  el:{...existing.translations.el,status:'draft',publishAt:undefined},
+  en:{status:'draft',title:'Draft translation',description:'',body:'',publishAt:undefined},
  }};
  expect(articleSchema.parse(draft).publishAt).toBeUndefined();
  expect(articleSchema.safeParse({...draft,status:'published'}).error?.issues).toContainEqual(
   expect.objectContaining({path:['publishAt'],message:'Choose a publication date before publishing this language.'}),
  );
- expect(articleSchema.safeParse({...draft,translations:{el:{...draft.translations.el,status:'published'}}}).error?.issues).toContainEqual(
-  expect.objectContaining({path:['translations','el','publishAt'],message:'Choose a publication date before publishing this language.'}),
+ expect(articleSchema.safeParse({...draft,translations:{en:{...draft.translations.en,status:'published'}}}).error?.issues).toContainEqual(
+  expect.objectContaining({path:['translations','en','publishAt'],message:'Choose a publication date before publishing this language.'}),
  );
  expect(articleSchema.safeParse({...draft,publishAt:'invalid'}).success).toBe(false);
  expect(articleSchema.safeParse(existing).success).toBe(true);
 });
 
-it('lets editors open article image and translation fields while correcting an invalid form',()=>{
+it('lets editors open article image fields while correcting an invalid form',()=>{
  const fields=article(project).fields!;
  const image=fields.find(field=>field.name==='image');
- const translations=fields.find(field=>field.name==='translations');
  expect(image?.ui?.component).toBeTypeOf('function');
- expect(translations?.ui?.component).toBeTypeOf('function');
  expect(fields.find(field=>field.name==='publishAt')?.description).toMatch(/current date when publishing/i);
 });
 
@@ -49,13 +66,6 @@ it('marks only editorial inputs required and generates the filename',()=>{
   body:'Main content (required)',publishAt:'Publication date',image:'Image',
  });
  for(const name of ['contentId','slug','createdAt','authorId','offeringId'])expect(config.fields!.find(field=>field.name===name)?.ui?.component).toBe('hidden');
- const translations=config.fields!.find(field=>field.name==='translations');
- if(translations?.type!=='object'||!translations.fields)throw Error('Missing translation fields');
- const greek=translations.fields.find(field=>field.name==='el');
- if(greek?.type!=='object'||!greek.fields)throw Error('Missing Greek article fields');
- expect(Object.fromEntries(greek.fields.map(field=>[field.name,field.label]))).toMatchObject({
-  status:labels.status,title:labels.title,description:labels.description,body:labels.body,publishAt:labels.publishAt,
- });
 });
 
 it('generates stable new article identities and dates only published languages',()=>{
@@ -145,10 +155,16 @@ it('requires a recognised subscriber type and includes it in the newsletter requ
  expect(await request.submit(payload.email,true,'business')).toBe('accepted');
  expect(submitted).toEqual({...payload,subscriberType:'business'});
 });
-it('preserves the complete bilingual financial catalog, relationships and inert delivery',()=>{
- const source=snapshot();expect(source.pages).toHaveLength(6);expect(source.offerings).toHaveLength(7);expect(source.articles).toHaveLength(2);expect(source.people).toHaveLength(1);
+it('preserves the Greek financial catalog, relationships and inert delivery',()=>{
+ const source=snapshot();expect(source.pages).toHaveLength(6);expect(source.offerings).toHaveLength(7);expect(source.people).toHaveLength(1);
  expect(project.infrastructure.sendingEnabled).toBe(false);expect(project.infrastructure.marketingEnabled).toBe(false);expect(source.settings.brand.name).toBe('PPConsulting');
- for(const locale of ['en','el']){const c=localizeContent(source,locale,project);expect(c.pages.find(p=>p._template==='offerings')!.path).toBe('/'+locale+'/offerings');expect(c.offerings.map(o=>o.slug)).toContain('investment-planning');expect(c.articles.every(a=>a.authorId==='alex'&&c.offerings.some(o=>o.contentId===a.offeringId))).toBe(true);expect(JSON.stringify(c)).not.toContain('AXIA');expect(JSON.stringify(c)).not.toContain('?offering=');}
+ const c=localizeContent(source,'el',project);expect(c.pages.find(p=>p._template==='offerings')!.path).toBe('/el/offerings');expect(c.offerings.map(o=>o.slug)).toContain('investment-planning');
+ for(const slug of originalArticleSlugs) {
+  const article=c.articles.find(record=>record.slug===slug);
+  expect(article?.authorId).toBe('alex');
+  expect(c.offerings.some(offering=>offering.contentId===article?.offeringId)).toBe(true);
+ }
+ expect(JSON.stringify(c)).not.toContain('AXIA');expect(JSON.stringify(c)).not.toContain('?offering=');
 });
 it('section appearance and localized native editor values survive validation without AST mutation',()=>{
  const current=JSON.parse(readFileSync('content/pages/home.json','utf8'));const candidate=structuredClone(current);
@@ -157,9 +173,9 @@ it('section appearance and localized native editor values survive validation wit
  const original=structuredClone(candidate);expect(beforeSubmit(candidate,'page',project,current)).toBe(candidate);expect(candidate).toEqual(original);
  expect(sectionCopyFields('hero').find(f=>f.name==='eyebrow')!.type).toBe('rich-text');expect(sectionCopyFields('steps').some(f=>f.name==='link')).toBe(true);
 });
-it('optional visibility keeps required capabilities and preserves translated copy',()=>{
+it('optional visibility keeps required capabilities and preserves Greek copy',()=>{
  const current=JSON.parse(readFileSync('content/pages/home.json','utf8'));const candidate=structuredClone(current);candidate.sections.find((s:any)=>s.id==='perspective').enabled=false;
- expect(beforeSubmit(candidate,'page',project,current)).toBe(candidate);expect(candidate.translations.el.copy.sections.some((s:any)=>s.id==='perspective')).toBe(true);
+ expect(beforeSubmit(candidate,'page',project,current)).toBe(candidate);expect(candidate.copy.sections.some((s:any)=>s.id==='perspective')).toBe(true);
  candidate.sections[0].enabled=false;expect(()=>beforeSubmit(candidate,'page',project,current)).toThrow();
 });
 

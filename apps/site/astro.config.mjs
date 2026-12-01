@@ -14,8 +14,23 @@ const normalize=path=>path.replaceAll('\\','/');
 const isContentInput=file=>{const path=normalize(file),root=normalize(projectRoot);return path.startsWith(root+'content/')||path===root+'project.json'||path.startsWith(root+'packages/design-system/themes/');};
 const contentRefresh={
  name:'canonical-content-refresh',
- configureServer(server){server.watcher.add([resolve(projectRoot,'content'),resolve(projectRoot,'project.json'),resolve(projectRoot,'packages/design-system/themes')]);},
- handleHotUpdate(context){if(isContentInput(context.file)){context.server.moduleGraph.invalidateAll();context.server.ws.send({type:'full-reload'});return [];}}
+ configureServer(server){
+  server.watcher.add([resolve(projectRoot,'content'),resolve(projectRoot,'project.json'),resolve(projectRoot,'packages/design-system/themes')]);
+  function refresh(file){
+   if(!isContentInput(file)||!file.endsWith('.json'))return;
+   // The catalog reads files from disk rather than importing them into Vite.
+   // Reload the server modules and clear Astro's cached getStaticPaths results.
+   for(const name of ['ssr','prerender','astro']){
+    const environment=server.environments[name];
+    if(!environment)continue;
+    environment.moduleGraph.invalidateAll();
+    environment.hot.send('astro:content-changed',{});
+    environment.hot.send({type:'full-reload'});
+   }
+   server.ws.send({type:'full-reload'});
+  }
+  for(const event of ['add','change','unlink'])server.watcher.on(event,refresh);
+ },
 };
 // Watch the stable public parent so a first upload directory is discovered.
 // Canonical content's existing refresh behavior remains separate.

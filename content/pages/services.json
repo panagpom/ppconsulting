@@ -4,7 +4,7 @@
   "slug": "offerings",
   "status": "published",
   "meta": {
-    "title": "What we do",
+    "title": "Τι κάνουμε",
     "seoDescription": "",
     "noindex": false
   },
@@ -34,43 +34,16 @@
       {
         "id": "intro",
         "_template": "hero",
-        "title": "The right support.\nAt every step.",
-        "eyebrow": "What we do",
-        "description": "Every financial situation is different\\. Start with the support that fits yours\\."
+        "title": "Η σωστή υποστήριξη.\nΣε κάθε βήμα.",
+        "eyebrow": "Τι κάνουμε",
+        "description": "Κάθε οικονομική ανάγκη είναι διαφορετική\\. Ξεκινήστε με την υποστήριξη που ταιριάζει στη δική σας πραγματικότητα\\."
       },
       {
         "id": "services",
         "_template": "offering-list",
-        "title": "Our services",
+        "title": "Οι υπηρεσίες μας",
         "description": ""
       }
     ]
-  },
-  "translations": {
-    "el": {
-      "status": "published",
-      "meta": {
-        "title": "Τι κάνουμε",
-        "seoDescription": "",
-        "noindex": false
-      },
-      "copy": {
-        "sections": [
-          {
-            "id": "intro",
-            "_template": "hero",
-            "title": "Η σωστή υποστήριξη.\nΣε κάθε βήμα.",
-            "eyebrow": "Τι κάνουμε",
-            "description": "Κάθε οικονομική ανάγκη είναι διαφορετική\\. Ξεκινήστε με την υποστήριξη που ταιριάζει στη δική σας πραγματικότητα\\."
-          },
-          {
-            "id": "services",
-            "_template": "offering-list",
-            "title": "Οι υπηρεσίες μας",
-            "description": ""
-          }
-        ]
-      }
-    }
   }
 }

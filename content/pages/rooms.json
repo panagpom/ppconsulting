@@ -4,7 +4,7 @@
   "slug": "rooms",
   "status": "draft",
   "meta": {
-    "title": "Rooms",
+    "title": "Δωμάτια",
     "seoDescription": ""
   },
   "sections": [
@@ -32,42 +32,16 @@
       {
         "id": "intro",
         "_template": "hero",
-        "title": "Rooms",
-        "description": "Explore our rooms."
+        "title": "Δωμάτια",
+        "description": "Εξερευνήστε τα δωμάτιά μας."
       },
       {
         "id": "room_list",
         "_template": "room-list",
-        "title": "Explore our rooms",
+        "title": "Γνωρίστε τα δωμάτιά μας",
         "description": "",
-        "emptyMessage": "No rooms are currently available to view."
+        "emptyMessage": "Δεν υπάρχουν δωμάτια διαθέσιμα για προβολή."
       }
     ]
-  },
-  "translations": {
-    "el": {
-      "status": "draft",
-      "meta": {
-        "title": "Δωμάτια",
-        "seoDescription": ""
-      },
-      "copy": {
-        "sections": [
-          {
-            "id": "intro",
-            "_template": "hero",
-            "title": "Δωμάτια",
-            "description": "Εξερευνήστε τα δωμάτιά μας."
-          },
-          {
-            "id": "room_list",
-            "_template": "room-list",
-            "title": "Γνωρίστε τα δωμάτιά μας",
-            "description": "",
-            "emptyMessage": "Δεν υπάρχουν δωμάτια διαθέσιμα για προβολή."
-          }
-        ]
-      }
-    }
   }
 }
