@@ -92,15 +92,31 @@ it.skipIf(!base)('completes the Greek newsletter flow on desktop and mobile usin
       await browserExpect(automatic).toBeHidden();
       await browserExpect(footer.getByRole('button', {name:'Προτιμήσεις απορρήτου'})).toBeVisible();
 
-      let captured: { subject: string; html: string } | undefined;
+      let captured: { subject: string; html: string; text: string } | undefined;
       await expect.poll(async () => {
         const response = await page.request.get(`${base}/api/local/emails`);
         captured = (await response.json()).emails.find((message: { recipient: string }) => message.recipient === email);
         return captured?.subject;
       }).toContain('Επιβεβαιώστε την εγγραφή σας');
-      const links = Array.from(captured!.html.matchAll(/href="([^"]+)"/g), match => new URL(match[1]));
-      expect(links.map(link => link.pathname)).toEqual(['/newsletter/confirm', '/newsletter/unsubscribe']);
+      const emailPage = await browser.newPage({ viewport: { width, height: 800 } });
+      const emailPreview = `${base}/email-preview`;
+      await emailPage.route(emailPreview, route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: captured!.html }));
+      await emailPage.goto(emailPreview);
+      const logo = emailPage.getByRole('img', { name: 'PPConsulting' });
+      await browserExpect(logo).toBeVisible();
+      await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+      await browserExpect(emailPage.getByRole('heading', { name: 'Επιβεβαιώστε την εγγραφή σας' })).toBeVisible();
+      const confirmLink = emailPage.getByRole('link', { name: 'Επιβεβαίωση εγγραφής' });
+      await browserExpect(confirmLink).toHaveCSS('background-color', 'rgb(8, 115, 134)');
+      const privacyLink = emailPage.getByRole('link', { name: 'Πολιτική Απορρήτου' });
+      const unsubscribeLink = emailPage.getByRole('link', { name: 'Κατάργηση εγγραφής' });
+      const links = await Promise.all([confirmLink, unsubscribeLink, privacyLink].map(async link => new URL((await link.getAttribute('href'))!)));
+      expect(links.map(link => link.pathname)).toEqual(['/newsletter/confirm', '/newsletter/unsubscribe', '/el/privacy']);
       expect(links.every(link => localHosts.includes(link.hostname))).toBe(true);
+      for (const link of links) expect(captured!.text).toContain(link.href);
+      expect((await emailPage.request.get(links[2].href)).ok()).toBe(true);
+      expect(await emailPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await emailPage.close();
 
       await page.goto(links[0].href);
       await page.getByRole('button', { name: 'Επιβεβαίωση εγγραφής' }).click();

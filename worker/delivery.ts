@@ -3,11 +3,15 @@ import {reserveAdmission} from './admissions';
 import {parseRuntimeBudget} from '../packages/config/runtime-budgets.mjs';
 import { AwsClient } from 'aws4fetch';
 import type { Message } from '../packages/email';
-import { message } from '../packages/email';
+import { message, newsletterConfirmation } from '../packages/email';
+import { parseMediaSource } from '../packages/content/media.mjs';
+import { joinPath } from '../packages/content/publication.mjs';
+import type { SettingsCopy } from '../packages/content/types';
 import { scopedToken } from './security';
 import type { Env, EmailJob, Subscriber, Campaign } from './types';
 import { now } from './db';
 import settings from '../content/settings/site.json';
+import privacy from '../content/pages/privacy.json';
 import { commissioningRecipient, newsletterCommissioning } from './deployment';
 
 export function commissioningDeliveryAllowed(env:Pick<Env,'ALLOWED_RECIPIENTS'>, kind:string, recipient:string) {
@@ -156,18 +160,18 @@ async function performDelivery(env: Env, id: string) {
     email = message(payload.to, `[TEST] ${payload.subject}`, payload.text);
   else if (job.kind === 'confirmation') {
     const origin = env.ENVIRONMENT === 'local' ? env.LOCAL_WORKER_URL : env.SITE_URL;
+    const siteOrigin = env.ENVIRONMENT === 'local' ? env.LOCAL_SITE_URL : env.SITE_URL;
+    const brand: SettingsCopy['brand'] = settings.brand;
+    const logo = brand.logoRetina || brand.logo;
     const unsubscribeToken = await scopedToken(env, subscriber!.id, subscriber!.generation, 'unsubscribe');
-    email = message(
-      subscriber!.email,
-      `Επιβεβαιώστε την εγγραφή σας στο newsletter της ${settings.brand.name}`,
-      'Πατήστε «Επιβεβαίωση εγγραφής» μέσα στις επόμενες 48 ώρες για να αρχίσετε να λαμβάνετε τις ενημερώσεις μας.\nΑν δεν ζητήσατε εγγραφή, μπορείτε να αγνοήσετε αυτό το μήνυμα.',
-      undefined,
-      undefined,
-      { language: 'el', links: [
-        { label: 'Επιβεβαίωση εγγραφής', href: `${origin}/newsletter/confirm?token=${payload.token}` },
-        { label: 'Κατάργηση εγγραφής', href: `${origin}/newsletter/unsubscribe?token=${unsubscribeToken}` },
-      ] },
-    );
+    email = newsletterConfirmation({
+      to: subscriber!.email,
+      brandName: brand.name,
+      logoUrl: logo ? new URL(parseMediaSource(logo).src, siteOrigin).href : undefined,
+      confirmationUrl: `${origin}/newsletter/confirm?token=${payload.token}`,
+      unsubscribeUrl: `${origin}/newsletter/unsubscribe?token=${unsubscribeToken}`,
+      privacyUrl: new URL(joinPath('el', privacy.slug), siteOrigin).href,
+    });
   } else {
     if (
       subscriber!.last_marketing_sent_at &&
