@@ -6,19 +6,34 @@ import {subscriberTypes} from '../../../../../packages/contracts';
 interface Props {model:NewsletterExperience;locale:string;placement:'modal'|'footer'}
 const {model,locale,placement}=Astro.props;const id=`newsletter-${placement}`;
 const subscriberLabels={individual:model.individualLabel,business:model.businessLabel};
+const el=locale==='el';
 ---
-<form method="post" data-newsletter-form data-locale={locale} data-protection-mode={model.protection.mode} data-protection-key={model.protection.siteKey} data-protection-action="subscribe" hidden>
- <fieldset><legend class="visually-hidden">{model.emailLabel}</legend>
+<form method="post" novalidate data-newsletter-form data-locale={locale} data-protection-mode={model.protection.mode} data-protection-key={model.protection.siteKey} data-protection-action="subscribe" hidden>
+ <fieldset>
  <fieldset class="newsletter-subscriber-type">
   <legend>{model.subscriberTypeLabel}</legend>
   <div class="newsletter-subscriber-options">
    {subscriberTypes.map(type=><label><input type="radio" name="subscriberType" value={type} required/> {subscriberLabels[type]}</label>)}
   </div>
  </fieldset>
- <div class="newsletter-input-row"><div class="field"><label for={`${id}-email`}>{model.emailLabel}</label><input id={`${id}-email`} type="email" name="email" autocomplete="email" maxlength="254" required/></div><button type="submit">{model.submitLabel}<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5h18v14H3zM3 5l9 7 9-7"/></svg></button></div>
- <div class="newsletter-consent"><label for={`${id}-consent`}><input id={`${id}-consent`} type="checkbox" name="consent" required/> <span>{model.consentLabel}</span></label> <a href={model.privacyHref}>{model.privacyLinkLabel}</a></div>
+ <div class="field newsletter-input-row">
+  <label for={`${id}-email`}>{model.emailLabel}</label>
+  <input id={`${id}-email`} type="email" name="email" autocomplete="email" maxlength="254" required/>
+  <button type="submit" aria-describedby={`${id}-legal`}>{model.submitLabel}<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5h18v14H3zM3 5l9 7 9-7"/></svg></button>
+ </div>
+ <div class="newsletter-consent">
+  <p id={`${id}-legal`} class="newsletter-legal">
+   {model.termsHref
+    ? <>{el?'Με την εγγραφή σας, συμφωνείτε με τους ':'By subscribing, you agree to the '}<a href={model.termsHref}>{el?'Όρους Χρήσης':'Terms of Use'}</a>{el?' και την ':' and the '}<a href={model.privacyHref}>{model.privacyLinkLabel}</a>.</>
+    : <>{el?'Δείτε την ':'Read the '}<a href={model.privacyHref}>{model.privacyLinkLabel}</a>.</>}
+  </p>
+ </div>
  <FormProtection locale={locale}/>
  </fieldset>
  <p data-newsletter-status role="status" aria-live="polite"></p>
- <div data-newsletter-receipt hidden role="status" tabindex="-1"><strong>{model.successTitle}</strong><RichText body={model.successBody} locale={locale}/></div>
+ <div data-newsletter-receipt hidden tabindex="-1" role="group" aria-labelledby={`${id}-receipt-title`} aria-describedby={`${id}-receipt-body`}>
+  <strong id={`${id}-receipt-title`}>{model.successTitle}</strong>
+  <div id={`${id}-receipt-body`}><RichText body={model.successBody} locale={locale}/></div>
+  {placement==='modal' && <button type="button" data-dialog-close>{model.dismissLabel}</button>}
+ </div>
 </form>

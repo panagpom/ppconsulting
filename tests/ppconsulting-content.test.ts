@@ -156,7 +156,7 @@ it('requires a recognised subscriber type and includes it in the newsletter requ
  expect(submitted).toEqual({...payload,subscriberType:'business'});
 });
 it('preserves the Greek financial catalog, relationships and inert delivery',()=>{
- const source=snapshot();expect(source.pages).toHaveLength(6);expect(source.offerings).toHaveLength(7);expect(source.people).toHaveLength(1);
+ const source=snapshot();expect(source.pages).toHaveLength(7);expect(source.offerings).toHaveLength(7);expect(source.people).toHaveLength(1);
  expect(project.infrastructure.sendingEnabled).toBe(false);expect(project.infrastructure.marketingEnabled).toBe(false);expect(source.settings.brand.name).toBe('PPConsulting');
  const c=localizeContent(source,'el',project);expect(c.pages.find(p=>p._template==='offerings')!.path).toBe('/el/offerings');expect(c.offerings.map(o=>o.slug)).toContain('investment-planning');
  for(const slug of originalArticleSlugs) {

@@ -17,7 +17,7 @@ import { deliver, dispatch, drainLocal } from './delivery';
 import { createCampaign, campaignAction, fanOut } from './campaigns';
 import { sesWebhook } from './webhook';
 import { startEnrollments } from './workflow';
-import { html, tokenPage, adminPage } from './pages';
+import { tokenPage, adminPage, newsletterPage, newsletterLinkError } from './pages';
 import { localMail, overview } from './operations';
 import type { Env } from './types';
 import manifest from './manifest';
@@ -112,29 +112,36 @@ const handlers = {
       }
       if (path.startsWith('/newsletter/') || path.startsWith('/api/newsletter/')) {
         if (env.PROFILE === 'enquiries') throw new HttpError(404, 'Not found.');
+        const home = isLocal(request, env) ? new URL('/el', env.LOCAL_SITE_URL).href : '/el';
         if (request.method === 'GET' && path === '/newsletter/confirm')
-          return tokenPage('confirm', url.searchParams.get('token') || '');
+          return tokenPage('confirm', url.searchParams.get('token') || '', home);
         if (
           request.method === 'GET' &&
           (path === '/newsletter/unsubscribe' || path === '/api/newsletter/unsubscribe')
         )
-          return tokenPage('unsubscribe', url.searchParams.get('token') || '');
+          return tokenPage('unsubscribe', url.searchParams.get('token') || '', home);
         if (
           request.method === 'POST' &&
           (path === '/api/newsletter/confirm' || path === '/api/newsletter/unsubscribe')
         ) {
-          if (path.endsWith('confirm')) requireOrigin(request, env);
+          const kind = path.endsWith('confirm') ? 'confirm' : 'unsubscribe';
+          if (kind === 'confirm') requireOrigin(request, env);
           const raw = await request.text();
           if (raw.length > 4096) throw new HttpError(413, 'Too large.');
           const fields = new URLSearchParams(raw);
           const token = url.searchParams.get('token') || fields.get('token') || '';
-          if (path.endsWith('confirm')) await confirm(env, token);
-          else await unsubscribe(env, token);
+          try {
+            if (kind === 'confirm') await confirm(env, token);
+            else await unsubscribe(env, token);
+          } catch (error) {
+            if (error instanceof HttpError && error.status === 400) return newsletterLinkError(kind, home);
+            console.error(JSON.stringify({requestId,error:'newsletter_action_failed',path}));
+            return newsletterPage('Η ενέργεια δεν ολοκληρώθηκε', '<p>Δοκιμάστε ξανά σε λίγο από τον σύνδεσμο του email σας.</p>', home, 500);
+          }
           if (isLocal(request, env)) ctx.waitUntil(drainLocal(env));
-          return html(
-            path.endsWith('confirm') ? 'You’re confirmed' : 'You’re unsubscribed',
-            '<p>Your request has been completed.</p>',
-          );
+          return kind === 'confirm'
+            ? newsletterPage('Η εγγραφή σας επιβεβαιώθηκε', '<p>Ευχαριστούμε. Θα λαμβάνετε τις ενημερώσεις της PPConsulting στο email σας.</p>', home)
+            : newsletterPage('Η εγγραφή σας καταργήθηκε', '<p>Η διεύθυνσή σας δεν θα λαμβάνει πλέον το newsletter της PPConsulting.</p>', home);
         }
         if (path === '/api/newsletter/subscribe' && request.method === 'POST') {
           if (publicFormsDisabled) throw new HttpError(404, 'Not found.');
@@ -148,7 +155,7 @@ const handlers = {
           await subscribe(env, data);
           if (isLocal(request, env)) ctx.waitUntil(drainLocal(env));
           return json(
-            { message: 'If appropriate, check your inbox for a confirmation link.', requestId },
+            { message: 'Αν χρειάζεται επιβεβαίωση, θα λάβετε έναν σύνδεσμο στο email σας.', requestId },
             202,
           );
         }

@@ -149,10 +149,17 @@ async function performDelivery(env: Env, id: string) {
     email = message(payload.to, `[TEST] ${payload.subject}`, payload.text);
   else if (job.kind === 'confirmation') {
     const origin = env.ENVIRONMENT === 'local' ? env.LOCAL_WORKER_URL : env.SITE_URL;
+    const unsubscribeToken = await scopedToken(env, subscriber!.id, subscriber!.generation, 'unsubscribe');
     email = message(
       subscriber!.email,
-      'Please confirm your updates',
-      `Confirm your subscription to ${settings.brand.name}. This link expires in 48 hours.\n${origin}/newsletter/confirm?token=${payload.token}\nIf you did not request this, you can ignore this email.`,
+      `Επιβεβαιώστε την εγγραφή σας στο newsletter της ${settings.brand.name}`,
+      'Πατήστε «Επιβεβαίωση εγγραφής» μέσα στις επόμενες 48 ώρες για να αρχίσετε να λαμβάνετε τις ενημερώσεις μας.\nΑν δεν ζητήσατε εγγραφή, μπορείτε να αγνοήσετε αυτό το μήνυμα.',
+      undefined,
+      undefined,
+      { language: 'el', links: [
+        { label: 'Επιβεβαίωση εγγραφής', href: `${origin}/newsletter/confirm?token=${payload.token}` },
+        { label: 'Κατάργηση εγγραφής', href: `${origin}/newsletter/unsubscribe?token=${unsubscribeToken}` },
+      ] },
     );
   } else {
     if (
@@ -181,10 +188,12 @@ async function performDelivery(env: Env, id: string) {
     const unsub = `${origin}/api/newsletter/unsubscribe?token=${await scopedToken(env, subscriber!.id, subscriber!.generation, 'unsubscribe')}`;
     email = message(
       subscriber!.email,
-      payload.subject || `Welcome to ${settings.brand.name}`,
+      payload.subject || `Καλώς ήρθατε στο newsletter της ${settings.brand.name}`,
       payload.text ||
         `${settings.brand.tagline}\n${env.SITE_URL}\n${settings.legal.businessName}`,
       unsub,
+      undefined,
+      { language: 'el' },
     );
   }
   // Composition and token signing await other work. Refresh consent immediately before submission.

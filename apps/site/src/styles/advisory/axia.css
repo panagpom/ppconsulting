@@ -1248,7 +1248,7 @@ html[data-theme='advisory'] .page-header h1 {
   line-height: 1.5;
 }
 .site-footer .footer-bottom small { font-size: inherit; }
-.footer-utility, .footer-experience { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; min-width: 0; }
+.footer-utility { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; min-width: 0; }
 .site-footer .footer-utility :is(.newsletter-footer, .visitor-preferences-button) { margin-block-start: 0; }
 .site-footer .footer-utility > a,
 .site-footer .footer-utility .newsletter-footer > :is(button, a),
@@ -1264,9 +1264,6 @@ html[data-theme='advisory'] .page-header h1 {
 .site-footer .footer-utility > a:is(:hover, :focus-visible),
 .site-footer .footer-utility .newsletter-footer > :is(button, a):is(:hover, :focus-visible),
 .site-footer .footer-utility .visitor-preferences-button:is(:hover, :focus-visible) { color: var(--color-brand-accent); }
-.site-footer .footer-utility:has(.footer-experience--inline) { width: 100%; align-items: start; }
-.footer-experience--inline { flex: 1 0 100%; }
-.footer-experience--inline .newsletter-footer { width: 100%; }
 @media (max-width: 767px) {
   .site-footer {
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);

@@ -21,12 +21,30 @@ export function createNewsletterRequest(options:RequestOptions){
  };
 }
 export function initNewsletterForm(form:HTMLFormElement,options:Omit<RequestOptions,'token'|'reset'>&{messages:{invalid:string;error:string;sending:string}}){
- const email=form.elements.namedItem('email') as HTMLInputElement,consent=form.elements.namedItem('consent') as HTMLInputElement;
+ const email=form.elements.namedItem('email') as HTMLInputElement;
  const status=form.querySelector<HTMLElement>('[data-newsletter-status]')!,receipt=form.querySelector<HTMLElement>('[data-newsletter-receipt]')!,fields=form.querySelector<HTMLFieldSetElement>('fieldset')!;
  let destroyed=false;const protection=createFormProtection(form);const request=createNewsletterRequest({...options,token:()=>protection.token(),reset:()=>protection.reset()});
  const busy=()=>{fields.disabled=options.coordinator.busy;form.setAttribute('aria-busy',String(options.coordinator.busy));};options.coordinator.listeners.add(busy);
- function showReceipt(){status.textContent='';receipt.hidden=false;}
- async function submit(event:SubmitEvent){event.preventDefault();if(!form.reportValidity())return;const subscriberType=String(new FormData(form).get('subscriberType')??'');status.textContent=options.messages.sending;const result=await request.submit(email.value,consent.checked,subscriberType);if(destroyed)return;if(result==='accepted')showReceipt();else if(result!=='busy')status.textContent=options.messages[result==='invalid'?'invalid':'error'];}
+ function setStatus(kind?:'invalid'|'error'|'sending'){
+  status.toggleAttribute('data-newsletter-error',Boolean(kind&&kind!=='sending'));
+  status.textContent=kind?options.messages[kind]:'';
+ }
+ function showReceipt(){form.reset();setStatus();fields.hidden=true;receipt.hidden=false;}
+ async function submit(event:SubmitEvent){
+  event.preventDefault();
+  if(fields.hidden||options.coordinator.busy)return;
+  const invalidInput=form.querySelector<HTMLInputElement>('input:invalid');
+  if(invalidInput){setStatus('invalid');invalidInput.focus();return;}
+  const subscriberType=String(new FormData(form).get('subscriberType')??'');
+  setStatus('sending');
+  const result=await request.submit(email.value,true,subscriberType);
+  if(destroyed)return;
+  if(result==='accepted'){
+   if(!form.closest('dialog:not([open])'))receipt.focus();
+  }else if(result!=='busy'){
+   setStatus(result);
+  }
+ }
  form.addEventListener('submit',submit);busy();
  return {showReceipt,destroy(){destroyed=true;form.hidden=true;request.destroy();protection.destroy();form.removeEventListener('submit',submit);options.coordinator.listeners.delete(busy);}};
 }

@@ -1,0 +1,44 @@
+{
+  "contentId": "terms",
+  "_template": "standard",
+  "slug": "terms",
+  "status": "published",
+  "meta": {
+    "title": "Όροι Χρήσης",
+    "seoDescription": "",
+    "noindex": true
+  },
+  "sections": [
+    {
+      "id": "intro",
+      "_template": "hero",
+      "variant": "editorial",
+      "enabled": true,
+      "appearance": { "surface": "default", "imageEnabled": false }
+    },
+    {
+      "id": "terms_details",
+      "_template": "rich-text",
+      "variant": "editorial",
+      "enabled": true,
+      "appearance": { "surface": "default" }
+    }
+  ],
+  "copy": {
+    "sections": [
+      {
+        "id": "intro",
+        "_template": "hero",
+        "title": "Όροι Χρήσης",
+        "eyebrow": "Newsletter",
+        "description": "Πώς λειτουργούν η εγγραφή και οι ενημερώσεις της PPConsulting."
+      },
+      {
+        "id": "terms_details",
+        "_template": "rich-text",
+        "title": "Εγγραφή και ενημερώσεις",
+        "body": "Χρησιμοποιήστε μια διεύθυνση email στην οποία έχετε πρόσβαση. Η εγγραφή ολοκληρώνεται όταν επιβεβαιώσετε τη διεύθυνσή σας από τον σύνδεσμο που θα λάβετε.\n\nΟι ενημερώσεις αφορούν επενδυτικά προγράμματα, προθεσμίες και άλλα θέματα για επιχειρήσεις. Για τις προϋποθέσεις και τις προθεσμίες κάθε προγράμματος, ανατρέξτε στην επίσημη πρόσκλησή του.\n\nΜπορείτε να καταργήσετε την εγγραφή σας μέσω του συνδέσμου στα email μας. Για πληροφορίες σχετικά με τα στοιχεία που χρησιμοποιούμε, διαβάστε την [Πολιτική Απορρήτου](/privacy)."
+      }
+    ]
+  }
+}

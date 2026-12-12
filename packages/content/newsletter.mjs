@@ -10,7 +10,7 @@ export const newsletterCopySchema=z.strictObject(copy);
 export const newsletterSettingsSchema=z.strictObject({enabled:z.boolean().default(false),modalEnabled:z.boolean().default(true),autoOpen:z.boolean().default(true),footerMode:z.enum(['off','open-modal','inline']).default('open-modal'),delaySeconds:z.number().int().min(5).max(120).default(12),dismissDays:z.number().int().min(1).max(180).default(30),acceptedDays:z.number().int().min(30).max(365).default(180),interestId:z.string().max(40).default(''),...copy});
 const active=p=>p.profile!=='enquiries'&&p.modules.newsletterPrompt;
 function validateCopy(value,policy,locale){
- const required=['emailLabel','submitLabel','consentLabel','privacyLinkLabel','successTitle','successBody'];
+ const required=['emailLabel','submitLabel','privacyLinkLabel','successTitle','successBody'];
  if(policy.modalEnabled)required.push('title','body','dismissLabel');
  if(policy.footerMode==='inline')required.push('footerPrompt');
  for(const key of required)if(!value?.[key]?.trim())throw Error(`Newsletter ${locale}: ${key} is required`);
@@ -37,5 +37,5 @@ export function resolveNewsletterExperience(settings,project,context){
   subscriberTypeLabel:value.subscriberTypeLabel||(el?'Εγγράφεστε ως…':'I’m signing up as…'),
   individualLabel:value.individualLabel||(el?'Ιδιώτης':'Individual'),
   businessLabel:value.businessLabel||(el?'Επιχείρηση':'Business'),
-  protection,interest:value.interestId,privacyHref:context.privacyHref,canSubmit,autoEligible:canSubmit&&value.modalEnabled&&value.autoOpen&&!excluded.includes(context.pageKind),preferences:project.modules.visitorPreferences&&value.modalEnabled&&value.autoOpen};
+  protection,interest:value.interestId,privacyHref:context.privacyHref,termsHref:context.termsHref,canSubmit,autoEligible:canSubmit&&value.modalEnabled&&value.autoOpen&&!excluded.includes(context.pageKind),preferences:project.modules.visitorPreferences&&value.modalEnabled&&value.autoOpen};
 }
