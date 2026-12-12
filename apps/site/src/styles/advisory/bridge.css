@@ -30,16 +30,18 @@ html[data-a11y-contrast='1'] .brand-logo {
   .site-header .brand-logo { block-size: 54px; }
 }
 
-/* Header social targets share the language/menu centreline; the divider exists only with socials. */
+/* The separator sits between the social links and the language switcher. */
 .site-header .header-actions > .social-group {
   display: flex;
   align-items: center;
   align-self: center;
-  position: relative;
   margin: 0;
+}
+.site-header .header-actions > .social-group:has(+ .language-switcher) {
+  position: relative;
   padding-inline-end: var(--space-4);
 }
-.site-header .header-actions > .social-group::after {
+.site-header .header-actions > .social-group:has(+ .language-switcher)::after {
   content: '';
   position: absolute;
   inset-inline-end: 0;
