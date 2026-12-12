@@ -12,7 +12,7 @@
     "editorEmails": [],
     "publicFormsEnabled": false,
     "newsletterCommissioning": true,
-    "sendingEnabled": false,
+    "sendingEnabled": true,
     "marketingEnabled": false,
     "sesRegion": "eu-north-1",
     "sender": "PPConsulting <newsletter@ppconsulting.cc>",
