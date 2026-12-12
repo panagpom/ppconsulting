@@ -64,6 +64,7 @@ export async function sesWebhook(env: Env, input: unknown) {
     if (!response.ok) throw new HttpError(503, 'Certificate unavailable.');
     pem = await response.text();
   } catch {
+    console.warn(JSON.stringify({ event: 'ses_webhook_certificate_unavailable' }));
     throw new HttpError(503, 'Certificate unavailable.');
   }
   if (pem.length > 16384) throw new HttpError(403, 'Invalid certificate.');
@@ -89,8 +90,10 @@ export async function sesWebhook(env: Env, input: unknown) {
     throw new HttpError(403, 'Invalid signature.');
   }
   if (e.Type === 'SubscriptionConfirmation') {
-    if (!env.AWS_ACCESS_KEY_ID || !env.AWS_SECRET_ACCESS_KEY)
+    if (!env.AWS_ACCESS_KEY_ID || !env.AWS_SECRET_ACCESS_KEY) {
+      console.warn(JSON.stringify({ event: 'sns_confirmation_credentials_missing' }));
       throw new HttpError(503, 'SNS confirmation credentials missing.');
+    }
     const aws = new AwsClient({
       accessKeyId: env.AWS_ACCESS_KEY_ID,
       secretAccessKey: env.AWS_SECRET_ACCESS_KEY,
@@ -99,16 +102,27 @@ export async function sesWebhook(env: Env, input: unknown) {
       retries: 0,
     });
     chargeExternal(env);
-    const confirmed = await aws.fetch(`https://sns.${env.SES_REGION}.amazonaws.com/`, {
-      method: 'POST',
-      body: new URLSearchParams({
-        Action: 'ConfirmSubscription',
-        Version: '2010-03-31',
-        TopicArn: e.TopicArn,
-        Token: e.Token!,
-      }),
-    });
-    if (!confirmed.ok) throw new HttpError(503, 'SNS confirmation failed.');
+    const form = new URLSearchParams({
+      Action: 'ConfirmSubscription',
+      Version: '2010-03-31',
+      TopicArn: e.TopicArn,
+      Token: e.Token!,
+    }).toString();
+    let confirmed: Response;
+    try {
+      confirmed = await aws.fetch(`https://sns.${env.SES_REGION}.amazonaws.com/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: form,
+      });
+    } catch {
+      console.warn(JSON.stringify({ event: 'sns_confirmation_request_failed' }));
+      throw new HttpError(503, 'SNS confirmation failed.');
+    }
+    if (!confirmed.ok) {
+      console.warn(JSON.stringify({ event: 'sns_confirmation_rejected', status: confirmed.status }));
+      throw new HttpError(503, 'SNS confirmation failed.');
+    }
     return;
   }
   let payload: unknown;
