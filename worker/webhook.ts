@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { Env } from './types';
 import { HttpError } from './security';
 import { now } from './db';
+import { newsletterRetentionEnabled } from './deployment';
 const envelopeSchema = z.object({
   Type: z.string().min(1).max(64),
   Message: z.string().min(1).max(262144),
@@ -142,20 +143,22 @@ export async function sesWebhook(env: Env, input: unknown) {
   const jobId = data.mail?.tags?.job_id?.[0];
   const permanent =
     type === 'Complaint' || (type === 'Bounce' && data.bounce?.bounceType === 'Permanent');
+  const timestamp = now();
+  const deactivate = newsletterRetentionEnabled ? ',deactivated_at=?' : '';
   await env.DB.batch([
     // D1 batch is transactional: check replay before suppression, then record the event.
     // SNS can arrive before send completion. Correlation tag works in that window.
     ...(permanent
       ? [
           env.DB.prepare(
-            `UPDATE subscriber SET status='suppressed',generation=generation+1
+            `UPDATE subscriber SET status='suppressed',generation=generation+1${deactivate}
    WHERE status!='suppressed' AND NOT EXISTS (SELECT 1 FROM email_event WHERE id=?)
    AND id IN (SELECT subscriber_id FROM email_job WHERE provider_message_id=? OR id=?)`,
-          ).bind(e.MessageId, messageId, jobId || ''),
+          ).bind(...(newsletterRetentionEnabled ? [timestamp] : []), e.MessageId, messageId, jobId || ''),
         ]
       : []),
     env.DB.prepare(
       'INSERT OR IGNORE INTO email_event(id,provider_message_id,event_type,received_at) VALUES(?,?,?,?)',
-    ).bind(e.MessageId, messageId, type, now()),
+    ).bind(e.MessageId, messageId, type, timestamp),
   ]);
 }

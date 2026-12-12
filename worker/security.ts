@@ -77,7 +77,7 @@ export async function verifyTurnstile(request: Request, env: Env, token: string,
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),4000);
   try{
     const response=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{
-      method:'POST',redirect:'error',signal:controller.signal,
+      method:'POST',redirect:'manual',signal:controller.signal,
       body:new URLSearchParams({secret:env.TURNSTILE_SECRET,response:token}),
     });
     if(!response.ok)throw Error('Provider unavailable');
@@ -99,6 +99,11 @@ function secret(env: Env) {
   if (env.ENVIRONMENT === 'local')
     return encoder.encode('local-only-replace-before-deployment-00000000');
   throw new HttpError(503, 'Token signing is not configured.');
+}
+export async function newsletterAddressKey(env: Env, normalizedEmail: string) {
+  const key = await crypto.subtle.importKey('raw', secret(env), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const digest = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(`newsletter-retention:${normalizedEmail}`)));
+  return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
 }
 export async function scopedToken(
   env: Env,

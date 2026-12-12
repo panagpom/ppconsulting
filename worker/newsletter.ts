@@ -3,8 +3,9 @@ import project from '../project.json';
 import settings from '../content/settings/site.json';
 import type { Env } from './types';
 import { jobStatement, now, rateLimit } from './db';
-import { HttpError, readToken } from './security';
-import { newsletterCommissioning } from './deployment';
+import { HttpError, newsletterAddressKey, readToken } from './security';
+import { newsletterCommissioning, newsletterRetentionEnabled } from './deployment';
+import { confirmationLifetime } from './newsletter-retention';
 
 /** Statements must execute together, immediately in this order, in one D1 batch.
  * changes() gates token creation on this batch's subscriber insert/update; later
@@ -15,9 +16,13 @@ export async function subscriptionStatements(env: Env, input: unknown): Promise<
   if (!project.interests.some(i => i.id === data.interest)) throw new HttpError(400, 'Unknown interest.');
   if (!(await rateLimit(env, `email:${await hash(emailKey(data.email))}`, 3))) return [];
   const timestamp = now(), raw = randomToken(), tokenHash = await hash(raw), key = emailKey(data.email);
+  const suppressionCheck = newsletterRetentionEnabled
+    ? 'AND NOT EXISTS(SELECT 1 FROM newsletter_retention WHERE address_key=? AND status=\'suppressed\' AND expires_at>?)'
+    : '';
+  const suppressionParameters = newsletterRetentionEnabled ? [await newsletterAddressKey(env, key), timestamp] : [];
   return [
     env.DB.prepare(`INSERT INTO subscriber(id,email,email_key,name,status,generation,created_at,last_requested_at,source_article,consent_version,subscriber_type)
- SELECT ?,?,?,?,'pending',1,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM consent_record WHERE id=?)
+ SELECT ?,?,?,?,'pending',1,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM consent_record WHERE id=?) ${suppressionCheck}
  ON CONFLICT(email_key) DO UPDATE SET status='pending',
  generation=subscriber.generation+CASE WHEN subscriber.status='unsubscribed' THEN 1 ELSE 0 END,
  last_requested_at=excluded.last_requested_at,consent_version=excluded.consent_version,
@@ -25,10 +30,10 @@ export async function subscriptionStatements(env: Env, input: unknown): Promise<
  WHERE subscriber.status IN ('pending','unsubscribed') AND subscriber.last_requested_at<=?
  AND NOT EXISTS(SELECT 1 FROM consent_record WHERE id=?)`).bind(
       crypto.randomUUID(),data.email,key,data.name||null,timestamp,timestamp,data.sourceArticle||null,
-      settings.legal.privacyVersion,data.subscriberType??null,data.requestKey,timestamp-60000,data.requestKey),
+      settings.legal.privacyVersion,data.subscriberType??null,data.requestKey,...suppressionParameters,timestamp-60000,data.requestKey),
     env.DB.prepare(`INSERT INTO action_token(token_hash,subscriber_id,generation,expires_at)
  SELECT ?,id,generation,? FROM subscriber WHERE email_key=? AND status='pending' AND changes()=1`)
-      .bind(tokenHash,timestamp+48*3600000,key),
+      .bind(tokenHash,timestamp+confirmationLifetime,key),
     env.DB.prepare(`DELETE FROM action_token WHERE subscriber_id=(SELECT subscriber_id FROM action_token WHERE token_hash=?) AND token_hash!=?`)
       .bind(tokenHash,tokenHash),
     env.DB.prepare(`INSERT OR IGNORE INTO subscriber_interest(subscriber_id,interest_id)
@@ -88,7 +93,7 @@ export async function confirm(env: Env, raw: string) {
       token.subscriber_id,
       token.generation,
     ),
-    ...(!newsletterCommissioning ? [jobStatement(
+    ...(!newsletterCommissioning && (env.ENVIRONMENT === 'local' || env.MARKETING_ENABLED === 'true') ? [jobStatement(
       env,
       `welcome:${token.subscriber_id}:${token.generation}`,
       'welcome',
@@ -113,14 +118,15 @@ export async function confirm(env: Env, raw: string) {
 export async function unsubscribe(env: Env, token: string) {
   const { id, generation } = await readToken(env, token, 'unsubscribe');
   const timestamp = now();
+  const deactivate = newsletterRetentionEnabled ? ',deactivated_at=?' : '';
   await env.DB.batch([
     env.DB.prepare(
       `INSERT OR IGNORE INTO consent_record(id,subscriber_id,action,version,created_at,source)
  SELECT ?,id,'withdrawn',consent_version,?,'unsubscribe' FROM subscriber WHERE id=? AND generation=? AND status IN ('active','pending')`,
     ).bind(`withdraw:${id}:${generation}`, timestamp, id, generation),
     env.DB.prepare(
-      "UPDATE subscriber SET status='unsubscribed',generation=generation+1 WHERE id=? AND generation=? AND status IN ('pending','active')",
-    ).bind(id, generation),
+      `UPDATE subscriber SET status='unsubscribed',generation=generation+1${deactivate} WHERE id=? AND generation=? AND status IN ('pending','active')`,
+    ).bind(...(newsletterRetentionEnabled ? [timestamp] : []), id, generation),
     env.DB.prepare(
       "UPDATE automation_enrollment SET state='cancelled' WHERE subscriber_id=? AND generation=?",
     ).bind(id, generation),

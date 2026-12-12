@@ -1,13 +1,15 @@
 import { escapeHtml } from '../packages/contracts';
 import theme from '../packages/design-system/themes/advisory.json';
 import type { Env } from './types';
-interface PageOptions { language?: 'en' | 'el'; status?: number; home?: string; referrerPolicy?: 'no-referrer' | 'strict-origin' }
+interface PageOptions { language?: 'en' | 'el'; status?: number; home?: string; referrerPolicy?: 'no-referrer' | 'strict-origin'; turnstile?: boolean }
 export function html(title: string, content: string, script = '', styles = '', options: PageOptions = {}) {
   const nonce = crypto.randomUUID();
-  const {language = 'en', status = 200, home = '/', referrerPolicy = 'no-referrer'} = options;
+  const {language = 'en', status = 200, home = '/', referrerPolicy = 'no-referrer', turnstile = false} = options;
+  const challenge = turnstile ? ' https://challenges.cloudflare.com' : '';
+  const challengeScript = turnstile ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer></script>' : '';
   const backLabel = language === 'el' ? 'Επιστροφή στον ιστότοπο' : 'Back to website';
   return new Response(
-    `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><style nonce="${nonce}">body{font:16px/1.65 system-ui;background:#f5f4ed;color:#28382c;margin:0}main{max-width:900px;margin:60px auto;padding:24px}h1{font:48px Georgia}a{color:inherit}input,textarea,select,button{font:inherit;padding:10px;margin:7px 0}label{display:block}input,textarea{max-width:100%;box-sizing:border-box}button{background:#28382c;color:white;border:0;cursor:pointer}article{border:1px solid #ccd2c1;padding:24px;margin:20px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}.actions{display:flex;gap:12px;flex-wrap:wrap}${styles}</style></head><body><main><a href="${escapeHtml(home)}">← ${backLabel}</a><h1>${escapeHtml(title)}</h1>${content}</main>${script ? `<script nonce="${nonce}">${script}</script>` : ''}</body></html>`,
+    `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>${challengeScript}<style nonce="${nonce}">body{font:16px/1.65 system-ui;background:#f5f4ed;color:#28382c;margin:0}main{max-width:900px;margin:60px auto;padding:24px}h1{font:48px Georgia}a{color:inherit}input,textarea,select,button{font:inherit;padding:10px;margin:7px 0}label{display:block}input,textarea{max-width:100%;box-sizing:border-box}button{background:#28382c;color:white;border:0;cursor:pointer}article{border:1px solid #ccd2c1;padding:24px;margin:20px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}.actions{display:flex;gap:12px;flex-wrap:wrap}${styles}</style></head><body><main><a href="${escapeHtml(home)}">← ${backLabel}</a><h1>${escapeHtml(title)}</h1>${content}</main>${script ? `<script nonce="${nonce}">${script}</script>` : ''}</body></html>`,
     {
       status,
       headers: {
@@ -16,7 +18,7 @@ export function html(title: string, content: string, script = '', styles = '', o
         'Referrer-Policy': referrerPolicy,
         'X-Robots-Tag': 'noindex',
         'X-Content-Type-Options': 'nosniff',
-        'Content-Security-Policy': `default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
+        'Content-Security-Policy': `default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'${challenge}; connect-src 'self'${challenge}; ${turnstile ? `frame-src${challenge}; ` : ''}form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
       },
     },
   );
@@ -28,9 +30,9 @@ h1{font:600 clamp(1.75rem,5vw,2.5rem)/1.2 system-ui;margin-block:1.75rem 1rem}
 a{color:${accent};display:inline-flex;align-items:center;min-height:44px}
 button{background:${accent};padding:.75rem 1.125rem;min-height:44px}a:focus-visible,button:focus-visible{outline:2px solid ${accent};outline-offset:3px}
 `;
-export function newsletterPage(title:string, content:string, home='/el', status=200) {
+export function newsletterPage(title:string, content:string, home='/el', status=200, turnstile=false) {
   // Keep the link's query string private while allowing native POSTs to carry their Origin.
-  return html(title,content,'',newsletterPageStyles,{language:'el',home,status,referrerPolicy:'strict-origin'});
+  return html(title,content,'',newsletterPageStyles,{language:'el',home,status,referrerPolicy:'strict-origin',turnstile});
 }
 type NewsletterAction = 'confirm' | 'unsubscribe';
 export function newsletterLinkError(kind:NewsletterAction, home='/el') {

@@ -51,8 +51,9 @@ signed-in administrator is the configured test recipient. The compiled and
 runtime recipient settings must agree. Only newsletter confirmation emails to
 that address can reach SES, with a five-job daily dispatch allowance for this
 target. The email's confirmation and unsubscribe links use the regular token
-routes. The private form uses Access for protection. Qualify public Turnstile
-separately before opening the signup form.
+routes. Access restricts the private form to the approved account. The separate
+Turnstile check on that form verifies the production widget and the `subscribe`
+action without sending mail or registering an address.
 
 Leave sending disabled during build and review. Before an authorized hosted
 test, verify Access covers the private route, reconcile the production database
@@ -62,6 +63,25 @@ runtime credentials. Verify the signed SNS subscription on
 commissioning target for that test. When switching the Git-connected deployment,
 pair the commissioning build command with its own Wrangler output path;
 otherwise a subsequent push will publish the informational Worker again.
+
+### Build the public newsletter
+
+After the production readiness checks, the hosted public newsletter uses
+`pnpm run build:newsletter-production` and
+`pnpm exec wrangler deploy --config .generated/newsletter-production/wrangler.json`.
+Keep `publicFormsEnabled` false to leave the contact form closed and set
+`publicNewsletterEnabled` true to expose the Turnstile-protected newsletter form.
+The public build requires `newsletterCommissioning` false, `sendingEnabled` true,
+`newsletterRetentionEnabled` true, a transactional dispatch reserve, and reviewed
+content and legal wording. Apply migration `0007_newsletter_retention.sql` through
+the separately authorized migration procedure before deploying with retention on. Set
+`marketingEnabled` separately after verifying campaign operation and unsubscribe
+behavior. With marketing off, the Worker sends confirmation emails and records
+confirmed subscriptions without enqueuing a welcome email.
+
+The hosted build checks that the public newsletter form is present and the
+contact form is absent. This check is separate from verifying Turnstile on the
+production hostname and implementing the approved retention policy.
 
 ### Prepare a release candidate
 

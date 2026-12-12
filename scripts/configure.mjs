@@ -25,7 +25,8 @@ syncMigrations(process.cwd());
 generateDesign(p.design);
 generatePresentation(p,source);
 mkdirSync('apps/site/public',{recursive:true});
-writeFileSync('apps/site/public/_headers',publicAssetHeaders(formProtection(p).mode==='turnstile'));
+const usesTurnstile = formProtection(p).mode === 'turnstile' || formProtection(p, false, 'newsletter').mode === 'turnstile';
+writeFileSync('apps/site/public/_headers',publicAssetHeaders(usesTurnstile));
 const config=createWorkerConfig(p,local);
 writeFileSync('wrangler.generated.json',JSON.stringify(config,null,2)+'\n');
 // Keep the explicit configure -> structural CMS descriptor boundary.

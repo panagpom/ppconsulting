@@ -20,3 +20,5 @@ export function createCommissioningConfig(
   d1_databases: Array<{database_id:string; migrations_dir:string}>;
   queues: {consumers:Array<{dead_letter_queue:string}>};
 };
+
+export const createPublicNewsletterConfig: typeof createCommissioningConfig;

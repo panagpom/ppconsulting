@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {formProtection} from '../config/form-protection.mjs';
+import {formProtection,publicNewsletterEnabled} from '../config/form-protection.mjs';
 import {isSafeMarkdown} from './rich-text.mjs';
 import {LIMITS} from './section-registry.mjs';
 const text=z.string().trim().max(LIMITS.title).default('');
@@ -24,12 +24,12 @@ export function validateNewsletterSettings(settings,project){
  for(const language of project.languages)if(language.code!==project.locale)validateCopy(settings.translations?.[language.code]?.newsletterPrompt,policy,language.code);
 }
 export function resolveNewsletterExperience(settings,project,context){
- if(project.infrastructure.publicFormsEnabled===false)return null;
+ if(!publicNewsletterEnabled(project.infrastructure))return null;
  const value=newsletterSettingsSchema.parse(settings.newsletterPrompt??{});
  if(!active(project)||!value.enabled||!context.privacyHref)return null;
  try{validateCopy(value,value,context.locale);}catch{return null;}
  if(!project.interests.some(i=>i.id===value.interestId)||(value.footerMode==='open-modal'&&!value.modalEnabled))return null;
- const protection=formProtection(project);
+ const protection=formProtection(project,false,'newsletter');
  const canSubmit=protection.mode==='turnstile'||protection.mode==='local'&&context.localProtectionAvailable;
  const excluded=['contact','privacy','error','system','newsletter','cms','admin','showcase'];
  const el=context.locale==='el';

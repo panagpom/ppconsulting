@@ -4,6 +4,8 @@ import project from '../project.json';
 import type {Env} from './types';
 export const newsletterCommissioning =
  'newsletterCommissioning' in project.infrastructure && project.infrastructure.newsletterCommissioning === true;
+export const newsletterRetentionEnabled =
+ 'newsletterRetentionEnabled' in project.infrastructure && project.infrastructure.newsletterRetentionEnabled === true;
 
 export function commissioningRecipient(env:Pick<Env,'ALLOWED_RECIPIENTS'>) {
  const recipients:readonly string[]=project.infrastructure.allowedRecipients;

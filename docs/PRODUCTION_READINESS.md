@@ -16,9 +16,9 @@ Verify SES sender permissions, verified identities, SPF/DKIM/DMARC, account send
 
 ## Required data decisions
 
-The owner has not yet selected a retention policy. Record the retention period and deletion rules for enquiries, unconfirmed signups, active subscribers, withdrawn/suppressed addresses, consent evidence, email payloads/captures/events, operational logs and backups. Specify who handles access/deletion requests, what must be retained, and how address suppression survives appropriate deletion. Do not introduce arbitrary automatic deletion before those decisions.
+For the newsletter, pending records expire when the 48-hour confirmation window ends. Active records remain until withdrawal or suppression. At that point the scheduled Worker removes the original subscriber record and related operational records. For 12 months it keeps a keyed address digest, the consent version and timestamps, and the final status. A later explicit signup can reopen a withdrawal. The digest blocks signup for a retained hard bounce or complaint. This requires `newsletterRetentionEnabled` and migration `0007_newsletter_retention.sql`.
 
-The current cleanup expires rate limits and action tokens only. No claim of completed personal-data retention or legal compliance is made. Add and test the agreed deletion mechanism across related records and backup/export copies before real personal-data use.
+This procedure covers the live newsletter database. Document handling of provider logs, exports and recovery copies, and reapply retention after database recovery before reopening signup. Retain the current token secret securely because it is also used, with a different message prefix, to derive the retained address digest. If it must be rotated, handle the remaining suppression records before removing access to the prior key. Contact-form retention remains outside this newsletter rollout.
 
 ## Release gates
 

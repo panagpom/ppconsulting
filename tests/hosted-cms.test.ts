@@ -4,7 +4,9 @@ import type { CmsEnvironment } from '../worker/cms';
 import { editor, HttpError } from '../worker/security';
 import { readFileSync } from 'node:fs';
 import { parseProject } from '../packages/config/project.mjs';
-import { createInformationalConfig, createCommissioningConfig } from '../scripts/deployment/build-production.mjs';
+import { createInformationalConfig, createCommissioningConfig, createPublicNewsletterConfig } from '../scripts/deployment/build-production.mjs';
+import { formProtection } from '../packages/config/form-protection.mjs';
+import { parseProductionTarget } from '../scripts/deployment/production.mjs';
 
 vi.mock('../worker/security', async (importOriginal) => ({
   ...await importOriginal<typeof import('../worker/security')>(),
@@ -30,7 +32,7 @@ it('packages only the informational site and Access-protected editor', () => {
   });
   expect(config).not.toHaveProperty('d1_databases');
   expect(config).not.toHaveProperty('queues');
-  for (const flag of ['publicFormsEnabled', 'sendingEnabled', 'marketingEnabled']) {
+  for (const flag of ['publicFormsEnabled', 'publicNewsletterEnabled', 'sendingEnabled', 'marketingEnabled']) {
     expect(() => createInformationalConfig({
       ...input, infrastructure: {...input.infrastructure, [flag]: true},
     }, project, 'run-test')).toThrow(/informational/i);
@@ -38,6 +40,26 @@ it('packages only the informational site and Access-protected editor', () => {
   expect(() => createInformationalConfig({
     ...input, infrastructure: {...input.infrastructure, adminEmails: []},
   }, project, 'run-test')).toThrow(/Access/);
+});
+
+it('can build a public newsletter protected by Turnstile while the public contact form stays disabled', () => {
+  const project = parseProject(JSON.parse(readFileSync('project.json', 'utf8')));
+  const target = JSON.parse(readFileSync('deployment.production.json', 'utf8'));
+  const input = {...target, infrastructure: {
+    ...target.infrastructure, newsletterCommissioning: false, publicFormsEnabled: false,
+    publicNewsletterEnabled: true, newsletterRetentionEnabled: true, sendingEnabled: true, marketingEnabled: false,
+  }};
+  const reviewedProject = {...project, contentReviewed:true, legalReviewed:true};
+  const config = createPublicNewsletterConfig(input, reviewedProject, 'run-test');
+  expect(config.vars).toMatchObject({ SENDING_ENABLED: 'true', MARKETING_ENABLED: 'false' });
+  expect(config.main).toBe('run-test/worker/index.ts');
+  const publicProject = parseProductionTarget(input, project).project;
+  expect(formProtection(publicProject, false, 'newsletter')).toEqual({mode:'turnstile', siteKey:input.infrastructure.turnstileSiteKey});
+  expect(formProtection(publicProject)).toEqual({mode:'unavailable', siteKey:''});
+  expect(formProtection(publicProject, true, 'newsletter').mode).toBe('unavailable');
+  expect(() => createPublicNewsletterConfig(input, {...project, legalReviewed:false}, 'run-test')).toThrow(/legal wording/i);
+  expect(() => createPublicNewsletterConfig(target, project, 'run-test')).toThrow(/public newsletter/i);
+  expect(() => createCommissioningConfig(input, project, 'run-test')).toThrow(/commissioning/i);
 });
 
 it('only serves the hosted editor to authorized requests and replaces its inherited CSP', async () => {

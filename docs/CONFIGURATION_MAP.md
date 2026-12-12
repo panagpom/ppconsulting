@@ -13,7 +13,7 @@ Run pnpm site:inspect from this app to discover its validated current profile/mo
 | Background/gallery/media | Registered shared section media and localized alt/caption | Original local PNG/JPEG/WebP in apps/site/public/uploads, using existing validators and responsive optimization. Unsupported backgrounds need a typed shared extension. |
 | Newsletter modal/footer copy and policy | Settings newsletterPrompt and translations | Inspect project prerequisites first; keep existing modal policy unless requested otherwise. |
 | Feature/profile/languages/motion | project.json | Developer-owned structural change; stop owned launcher, configure, verify, restart. |
-| Hosted accounts/resources/roles/protection | Strict non-secret production target and separately configured secret bindings | Follow deployment/release/readiness guides; never put tokens in project.json or CMS. |
+| Hosted accounts/resources/roles/protection | Strict non-secret production target and separately configured secret bindings | Use `publicNewsletterEnabled` for newsletter signup independent of the contact form. Follow deployment/release/readiness guides; never put tokens in project.json or CMS. |
 
 ## Newsletter prerequisites
 

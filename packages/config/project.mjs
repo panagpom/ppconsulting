@@ -12,6 +12,8 @@ const origin = z.string().refine(value => {
 }, 'siteUrl must be an HTTPS origin without credentials, path, query or fragment');
 const infrastructure = z.strictObject({
   publicFormsEnabled: z.boolean().default(true),
+  publicNewsletterEnabled: z.boolean().optional(),
+  newsletterRetentionEnabled: z.boolean().default(false),
   newsletterCommissioning: z.boolean().default(false),
   turnstileSiteKey:z.string().regex(/^[A-Za-z0-9_-]{1,100}$|^$/).default(''),
   runtimeBudget:runtimeBudgetSchema.prefault({}),

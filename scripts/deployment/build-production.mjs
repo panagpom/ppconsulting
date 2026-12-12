@@ -3,6 +3,7 @@ import {lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSyn
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseProject} from '../../packages/config/project.mjs';
+import {publicNewsletterEnabled} from '../../packages/config/form-protection.mjs';
 import {withConfigureLock} from '../configure-safety.mjs';
 import {runOwnedCommand} from '../owned-command.mjs';
 import {createWorkerConfig} from '../worker-config.mjs';
@@ -23,7 +24,7 @@ export function createInformationalConfig(input, source, runDirectory) {
   const target = parseProductionTarget(input, source);
   const {project} = target;
   const infrastructure = project.infrastructure;
-  if (infrastructure.publicFormsEnabled || infrastructure.sendingEnabled || infrastructure.marketingEnabled || infrastructure.newsletterCommissioning) {
+  if (infrastructure.publicFormsEnabled || publicNewsletterEnabled(infrastructure) || infrastructure.sendingEnabled || infrastructure.marketingEnabled || infrastructure.newsletterCommissioning) {
     throw Error('The informational build requires public forms and delivery to be disabled.');
   }
   assertAccess(infrastructure);
@@ -47,14 +48,39 @@ export function createCommissioningConfig(input, source, runDirectory) {
   const {project} = target;
   const i = project.infrastructure;
   if (!i.newsletterCommissioning || project.profile !== 'newsletter' || !project.modules.newsletterPrompt
-    || i.publicFormsEnabled || i.marketingEnabled
+    || i.publicFormsEnabled || i.publicNewsletterEnabled || i.marketingEnabled
     || i.allowedRecipients.length !== 1 || !i.adminEmails.includes(i.allowedRecipients[0].toLowerCase())
-    || /^0+$/.test(i.databaseId.replaceAll('-', ''))
-    || !i.turnstileSiteKey || /^[123]x0{10}/.test(i.turnstileSiteKey)
-    || !i.sesConfigurationSet || !i.snsTopicArn.startsWith(`arn:aws:sns:${i.sesRegion}:`)
-    || !i.runtimeBudget.dailyDispatchLimit || i.runtimeBudget.dailyDispatchLimit > 10) {
+    || !newsletterDependenciesReady(i) || i.runtimeBudget.dailyDispatchLimit > 10) {
     throw Error('Newsletter commissioning needs an approved test recipient, protected forms, a small sending allowance and the hosted dependencies.');
   }
+  return createHostedNewsletterConfig(target, runDirectory);
+}
+
+export function createPublicNewsletterConfig(input, source, runDirectory) {
+  const target = parseProductionTarget(input, source);
+  const {project} = target;
+  const i = project.infrastructure;
+  if (project.profile !== 'newsletter' || !project.modules.newsletterPrompt || i.newsletterCommissioning
+    || i.publicFormsEnabled || i.publicNewsletterEnabled !== true || !i.sendingEnabled || !i.newsletterRetentionEnabled
+    || !newsletterDependenciesReady(i) || i.runtimeBudget.transactionalReserve === 0) {
+    throw Error('Public newsletter production needs an explicit signup setting, confirmation sending, retention cleanup, a dispatch reserve and the hosted dependencies.');
+  }
+  if (!project.contentReviewed || !project.legalReviewed) {
+    throw Error('Review the production content and legal wording before building a public newsletter signup.');
+  }
+  return createHostedNewsletterConfig(target, runDirectory);
+}
+
+function newsletterDependenciesReady(i) {
+  return !/^0+$/.test(i.databaseId.replaceAll('-', ''))
+    && Boolean(i.turnstileSiteKey) && !/^[123]x0{10}/.test(i.turnstileSiteKey)
+    && Boolean(i.sesConfigurationSet) && i.snsTopicArn.startsWith(`arn:aws:sns:${i.sesRegion}:`)
+    && Boolean(i.runtimeBudget.dailyDispatchLimit);
+}
+
+function createHostedNewsletterConfig(target, runDirectory) {
+  const {project} = target;
+  const i = project.infrastructure;
   assertAccess(i);
   const config = createWorkerConfig(project, {siteUrl:'', workerUrl:'', tinaUrl:''}, target);
   return {
@@ -66,7 +92,7 @@ export function createCommissioningConfig(input, source, runDirectory) {
   };
 }
 
-async function buildProduction(root, sourceEnv, commissioning) {
+async function buildProduction(root, sourceEnv, mode) {
   const {npm_execpath: pnpm, TINA_CLIENT_ID, TINA_TOKEN} = sourceEnv;
   if (!pnpm || !/^pnpm\.(c?js)$/.test(pnpm.split(/[\\/]/).at(-1))) {
     throw Error('Run build:production with pnpm 10.13.1.');
@@ -79,13 +105,16 @@ async function buildProduction(root, sourceEnv, commissioning) {
   }
   await withConfigureLock(root, async () => {
     const snapshot = snapshotReleaseInputs(root);
-    const targetFile = commissioning ? commissioningTarget : informationalTarget;
-    const input = JSON.parse(commissioning ? regularBytes(resolve(root), targetFile) : snapshot.files.get(targetFile).bytes);
+    const hostedNewsletter = mode !== 'production';
+    const publicNewsletter = mode === 'newsletter-production';
+    const targetFile = hostedNewsletter ? commissioningTarget : informationalTarget;
+    const input = JSON.parse(hostedNewsletter ? regularBytes(resolve(root), targetFile) : snapshot.files.get(targetFile).bytes);
     const source = parseProject(JSON.parse(snapshot.files.get('project.json').bytes));
     const target = parseProductionTarget(input, source);
     const run = 'run-' + randomUUID();
-    const config = (commissioning ? createCommissioningConfig : createInformationalConfig)(input, source, run);
-    const outputPath = commissioning ? '.generated/newsletter-commissioning' : '.generated/production';
+    const createConfig = publicNewsletter ? createPublicNewsletterConfig : hostedNewsletter ? createCommissioningConfig : createInformationalConfig;
+    const config = createConfig(input, source, run);
+    const outputPath = '.generated/' + mode;
     const output = join(root, outputPath);
     mkdirSync(output, {recursive: true});
     const stat = lstatSync(output);
@@ -131,22 +160,28 @@ async function buildProduction(root, sourceEnv, commissioning) {
     }
     const assets = join(workspace, 'apps/site/dist');
     renameSync(cms, join(assets, 'cms'));
+    let foundNewsletter = false;
     for (const file of Object.keys(regularTree(assets))) {
       const bytes = regularBytes(assets, file);
       if (bytes.includes(Buffer.from(TINA_TOKEN))) throw Error('A Tina credential was found in deployable assets.');
-      if (!file.startsWith('cms/') && file.endsWith('.html')
-        && /<form\b[^>]*(?:\bid="contact-form"|\bdata-newsletter-form)/.test(bytes.toString())) {
-        throw Error('Unexpected public form in ' + file);
+      if (!file.startsWith('cms/') && file.endsWith('.html')) {
+        const html = bytes.toString();
+        const newsletter = /<form\b[^>]*\bdata-newsletter-form/.test(html);
+        if (/<form\b[^>]*\bid="contact-form"/.test(html) || (newsletter && !publicNewsletter)) {
+          throw Error('Unexpected public form in ' + file);
+        }
+        foundNewsletter ||= newsletter;
       }
     }
+    if (publicNewsletter && !foundNewsletter) throw Error('The production site does not contain a public newsletter signup form.');
     const draft = join(output, 'wrangler.' + run + '.json');
     try {
       writeFileSync(draft, JSON.stringify(config, null, 2) + '\n', {flag: 'wx'});
       await command([join(workspace, 'node_modules/wrangler/bin/wrangler.js'), 'deploy',
         '--dry-run', '--config', draft, '--outdir', join(workspace, '.generated/worker-check')]);
       snapshot.assertUnchanged();
-      if (commissioning && JSON.stringify(JSON.parse(regularBytes(resolve(root), targetFile))) !== JSON.stringify(input)) {
-        throw Error('The commissioning target changed during the build.');
+      if (hostedNewsletter && JSON.stringify(JSON.parse(regularBytes(resolve(root), targetFile))) !== JSON.stringify(input)) {
+        throw Error('The production target changed during the build.');
       }
       renameSync(draft, destination);
     } finally {
@@ -159,8 +194,10 @@ async function buildProduction(root, sourceEnv, commissioning) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   try {
     const flags = process.argv.slice(2);
-    if (flags.length > 1 || (flags.length && flags[0] !== '--newsletter-commissioning')) throw Error('Unsupported production build option.');
-    await buildProduction(fileURLToPath(new URL('../../', import.meta.url)), process.env, flags.length === 1);
+    if (flags.length > 1 || (flags.length && !['--newsletter-commissioning', '--newsletter-production'].includes(flags[0]))) {
+      throw Error('Unsupported production build option.');
+    }
+    await buildProduction(fileURLToPath(new URL('../../', import.meta.url)), process.env, flags[0]?.slice(2) ?? 'production');
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

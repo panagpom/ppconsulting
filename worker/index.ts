@@ -1,4 +1,5 @@
 import {commissioningRecipient,newsletterCommissioning,validateRuntimeDeployment} from './deployment';
+import {publicNewsletterEnabled} from '../packages/config/form-protection.mjs';
 import {cmsResponse} from '../packages/config/security-headers.mjs';
 import {readUsageSnapshot,usageWindow} from './usage';
 import {renderUsagePage} from './usage-page';
@@ -24,6 +25,7 @@ import manifest from './manifest';
 import settings from '../content/settings/site.json';
 export { WelcomeWorkflow } from './workflow';
 const publicFormsDisabled = 'publicFormsEnabled' in project.infrastructure && project.infrastructure.publicFormsEnabled === false;
+const newsletterSignupEnabled = publicNewsletterEnabled({ ...project.infrastructure, publicFormsEnabled: !publicFormsDisabled, newsletterCommissioning });
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
@@ -60,16 +62,21 @@ const handlers = {
           throw new HttpError(403, 'The newsletter test is restricted to the configured test recipient.');
         if (request.method === 'GET') {
           const instructions = `<p>Παραλήπτης δοκιμής: <strong>${escapeHtml(recipient)}</strong></p>`;
-          const form = env.SENDING_ENABLED === 'true'
-            ? '<form method="post"><label for="subscriber-type">Τύπος συνδρομητή</label><select name="subscriberType" id="subscriber-type" required><option value="">Επιλέξτε</option><option value="individual">Ιδιώτης</option><option value="business">Επιχείρηση</option></select><button>Αποστολή δοκιμαστικής επιβεβαίωσης</button></form>'
+          const sending = env.SENDING_ENABLED === 'true';
+          const form = sending
+            ? `<form method="post"><label for="subscriber-type">Τύπος συνδρομητή</label><select name="subscriberType" id="subscriber-type" required><option value="">Επιλέξτε</option><option value="individual">Ιδιώτης</option><option value="business">Επιχείρηση</option></select><div class="cf-turnstile" data-sitekey="${escapeHtml(env.TURNSTILE_SITE_KEY ?? '')}" data-action="subscribe"></div><button>Αποστολή δοκιμαστικής επιβεβαίωσης</button> <button name="mode" value="check" formnovalidate>Έλεγχος Turnstile</button></form>`
             : '<p>Η αποστολή είναι απενεργοποιημένη σε αυτή την έκδοση.</p>';
-          return newsletterPage('Δοκιμή newsletter', instructions + form);
+          return newsletterPage('Δοκιμή newsletter', instructions + form, '/el', 200, sending);
         }
         if (request.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
         requireOrigin(request, env);
         if (env.SENDING_ENABLED !== 'true' || !env.AWS_ACCESS_KEY_ID || !env.AWS_SECRET_ACCESS_KEY || !env.TOKEN_SECRET)
           throw new HttpError(503, 'Newsletter test sending is not configured.');
-        const fields = new URLSearchParams(await readRequestText(request,1024));
+        const fields = new URLSearchParams(await readRequestText(request,4096));
+        await verifyTurnstile(request, env, fields.get('cf-turnstile-response') ?? '', 'subscribe');
+        if (fields.get('mode') === 'check') {
+          return newsletterPage('Ο έλεγχος Turnstile ολοκληρώθηκε', '<p>Η προστασία της φόρμας λειτουργεί.</p>', '/cms/newsletter-test');
+        }
         const subscriberType = subscriberTypes.find(value => value === fields.get('subscriberType'));
         if (!subscriberType) throw new HttpError(400, 'Choose a subscriber type.');
         await recordSubscription(env, {
@@ -168,7 +175,7 @@ const handlers = {
             : newsletterPage('Η εγγραφή σας καταργήθηκε', '<p>Η διεύθυνσή σας δεν θα λαμβάνει πλέον το newsletter της PPConsulting.</p>', home);
         }
         if (path === '/api/newsletter/subscribe' && request.method === 'POST') {
-          if (publicFormsDisabled) throw new HttpError(404, 'Not found.');
+          if (!newsletterSignupEnabled) throw new HttpError(404, 'Not found.');
           requireOrigin(request, env);
           const data = signupSchema.parse(await body(request, 8192));
           if (data.sourceArticle && !manifest.articles.some((a) => a.id === data.sourceArticle))
