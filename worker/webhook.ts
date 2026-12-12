@@ -60,7 +60,8 @@ export async function sesWebhook(env: Env, input: unknown) {
   let pem: string;
   try {
     chargeExternal(env);
-    const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(10000) });
+    // Keep redirects disabled on Workers compatibility dates that lack redirect: 'error'.
+    const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(10000) });
     if (!response.ok) throw new HttpError(503, 'Certificate unavailable.');
     pem = await response.text();
   } catch {
