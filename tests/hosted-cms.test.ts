@@ -4,7 +4,7 @@ import type { CmsEnvironment } from '../worker/cms';
 import { editor, HttpError } from '../worker/security';
 import { readFileSync } from 'node:fs';
 import { parseProject } from '../packages/config/project.mjs';
-import { createInformationalConfig } from '../scripts/deployment/build-production.mjs';
+import { createInformationalConfig, createCommissioningConfig } from '../scripts/deployment/build-production.mjs';
 
 vi.mock('../worker/security', async (importOriginal) => ({
   ...await importOriginal<typeof import('../worker/security')>(),
@@ -64,4 +64,23 @@ it('only serves the hosted editor to authorized requests and replaces its inheri
   await cms.fetch(publicRequest,env);
   expect(editor).toHaveBeenCalledTimes(2);
   expect(fetchAsset).toHaveBeenLastCalledWith(publicRequest);
+});
+
+it('keeps newsletter commissioning separate from the informational Worker', () => {
+  const project = parseProject(JSON.parse(readFileSync('project.json', 'utf8')));
+  const target = JSON.parse(readFileSync('deployment.production.json', 'utf8'));
+  const config = createCommissioningConfig(target, project, 'run-test');
+  expect(config.main).toBe('run-test/worker/index.ts');
+  expect(config.vars.ALLOWED_RECIPIENTS).toBe('panagpom@gmail.com');
+  expect(config.vars.MARKETING_ENABLED).toBe('false');
+  expect(config.d1_databases[0].database_id).toBe(target.infrastructure.databaseId);
+  expect(config.queues.consumers[0].dead_letter_queue).toBe('ppconsulting-production-dead');
+  expect(config.assets.run_worker_first).toContain('/cms/*');
+  expect(() => createInformationalConfig(target, project, 'run-test')).toThrow(/informational/i);
+  expect(() => createCommissioningConfig({
+    ...target, infrastructure: {...target.infrastructure, allowedRecipients: []},
+  }, project, 'run-test')).toThrow(/commissioning/i);
+  expect(() => createCommissioningConfig({
+    ...target, infrastructure: {...target.infrastructure, publicFormsEnabled: true},
+  }, project, 'run-test')).toThrow(/commissioning/i);
 });

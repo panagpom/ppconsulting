@@ -36,6 +36,33 @@ public change and that a signed-out request to `/cms` requires Cloudflare
 Access. The guarded release-candidate workflow below still applies to releases
 with forms, database changes or delivery.
 
+### Prepare the restricted newsletter test
+
+The separate `pnpm build:newsletter-commissioning` command reads the non-secret
+`deployment.production.json` target and prepares the hosted CMS and newsletter
+Worker under `.generated/newsletter-commissioning/`. The Git-connected
+`build:production` command still produces the informational Worker. The
+commissioning package requires the same Tina build inputs as the informational
+build.
+
+The public forms and campaign administration remain disabled. The test form at
+`/cms/newsletter-test` uses the existing Access audience and checks that the
+signed-in administrator is the configured test recipient. The compiled and
+runtime recipient settings must agree. Only newsletter confirmation emails to
+that address can reach SES, with a five-job daily dispatch allowance for this
+target. The email's confirmation and unsubscribe links use the regular token
+routes. The private form uses Access for protection. Qualify public Turnstile
+separately before opening the signup form.
+
+Leave sending disabled during build and review. Before an authorized hosted
+test, verify Access covers the private route, reconcile the production database
+and pending migrations, and configure the Turnstile and signing secrets and AWS
+runtime credentials. Verify the signed SNS subscription on
+`/api/webhooks/ses` before the controlled test send. Enable sending only in the
+commissioning target for that test. When switching the Git-connected deployment,
+pair the commissioning build command with its own Wrangler output path;
+otherwise a subsequent push will publish the informational Worker again.
+
 ### Prepare a release candidate
 
 Stop this checkout's owned dev launcher before changing module/configuration or running the complete checks.

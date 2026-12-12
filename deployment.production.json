@@ -11,11 +11,18 @@
     "adminEmails": ["panagpom@gmail.com"],
     "editorEmails": [],
     "publicFormsEnabled": false,
+    "newsletterCommissioning": true,
     "sendingEnabled": false,
     "marketingEnabled": false,
+    "sesRegion": "eu-north-1",
+    "sender": "PPConsulting <newsletter@ppconsulting.cc>",
+    "notificationEmail": "panagpom@gmail.com",
+    "allowedRecipients": ["panagpom@gmail.com"],
+    "sesConfigurationSet": "ppconsulting-newsletter",
+    "snsTopicArn": "arn:aws:sns:eu-north-1:218733195064:ppconsulting-newsletter-feedback",
     "runtimeBudget": {
-      "dailyDispatchLimit": null,
-      "transactionalReserve": 0
+      "dailyDispatchLimit": 5,
+      "transactionalReserve": 5
     },
     "providerAnalytics": {
       "enabled": false,

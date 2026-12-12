@@ -13,6 +13,7 @@
     "test": "pnpm configure && vitest run",
     "build": "pnpm configure && pnpm --filter @starter/site build",
     "build:production": "node scripts/deployment/build-production.mjs",
+    "build:newsletter-commissioning": "node scripts/deployment/build-production.mjs --newsletter-commissioning",
     "dev": "node scripts/dev.mjs",
     "dev:cms": "node scripts/dev.mjs --cms",
     "worker:check": "pnpm configure && node scripts/wrangler.mjs deploy --dry-run --config wrangler.generated.json",

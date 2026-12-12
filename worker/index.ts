@@ -1,4 +1,4 @@
-import {validateRuntimeDeployment} from './deployment';
+import {commissioningRecipient,newsletterCommissioning,validateRuntimeDeployment} from './deployment';
 import {cmsResponse} from '../packages/config/security-headers.mjs';
 import {readUsageSnapshot,usageWindow} from './usage';
 import {renderUsagePage} from './usage-page';
@@ -9,11 +9,11 @@ import {runScheduled} from './scheduler';
 import { localizedAsset } from './assets';
 import project from '../project.json';
 import { ZodError } from 'zod';
-import { inquirySchema, signupSchema } from '../packages/contracts';
+import { escapeHtml, inquirySchema, signupSchema, subscriberTypes } from '../packages/contracts';
 import { jobStatement, now, rateLimit } from './db';
-import { HttpError, admin, editor, body, isLocal, ipKey, requireOrigin, verifyTurnstile } from './security';
-import { subscribe, subscriptionStatements, confirm, unsubscribe } from './newsletter';
-import { deliver, dispatch, drainLocal } from './delivery';
+import { HttpError, admin, editor, body, readRequestText, isLocal, ipKey, requireOrigin, verifyTurnstile } from './security';
+import { subscribe, subscriptionStatements, recordSubscription, confirm, unsubscribe } from './newsletter';
+import { deliver, drainLocal } from './delivery';
 import { createCampaign, campaignAction, fanOut } from './campaigns';
 import { sesWebhook } from './webhook';
 import { startEnrollments } from './workflow';
@@ -53,6 +53,31 @@ const handlers = {
         const defaults=usageWindow(Date.now()),window={from:url.searchParams.get('from')??defaults.from,to:url.searchParams.get('to')??defaults.to};
         return json(await readUsageSnapshot(env,window,Date.now()));
       }
+      if (path === '/cms/newsletter-test' && newsletterCommissioning && env.ENVIRONMENT === 'production') {
+        const operator = await admin(request, env);
+        const recipient = commissioningRecipient(env);
+        if (!recipient || recipient.toLowerCase() !== operator)
+          throw new HttpError(403, 'The newsletter test is restricted to the configured test recipient.');
+        if (request.method === 'GET') {
+          const instructions = `<p>Παραλήπτης δοκιμής: <strong>${escapeHtml(recipient)}</strong></p>`;
+          const form = env.SENDING_ENABLED === 'true'
+            ? '<form method="post"><label for="subscriber-type">Τύπος συνδρομητή</label><select name="subscriberType" id="subscriber-type" required><option value="">Επιλέξτε</option><option value="individual">Ιδιώτης</option><option value="business">Επιχείρηση</option></select><button>Αποστολή δοκιμαστικής επιβεβαίωσης</button></form>'
+            : '<p>Η αποστολή είναι απενεργοποιημένη σε αυτή την έκδοση.</p>';
+          return newsletterPage('Δοκιμή newsletter', instructions + form);
+        }
+        if (request.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
+        requireOrigin(request, env);
+        if (env.SENDING_ENABLED !== 'true' || !env.AWS_ACCESS_KEY_ID || !env.AWS_SECRET_ACCESS_KEY || !env.TOKEN_SECRET)
+          throw new HttpError(503, 'Newsletter test sending is not configured.');
+        const fields = new URLSearchParams(await readRequestText(request,1024));
+        const subscriberType = subscriberTypes.find(value => value === fields.get('subscriberType'));
+        if (!subscriberType) throw new HttpError(400, 'Choose a subscriber type.');
+        await recordSubscription(env, {
+          requestKey:crypto.randomUUID(), email:recipient, consent:true,
+          interest:settings.newsletterPrompt.interestId, subscriberType,
+        });
+        return newsletterPage('Το αίτημα δοκιμής καταχωρίστηκε', '<p>Ελέγξτε το email σας μετά τον επόμενο κύκλο αποστολής.</p>');
+      }
       if (path === '/cms' || path.startsWith('/cms/')) {
         await editor(request, env);
         return cmsResponse(await env.ASSETS.fetch(request),env);
@@ -77,7 +102,7 @@ const handlers = {
         throw new HttpError(404, 'Not found.');
       }
       if (path.startsWith('/admin') || path.startsWith('/api/admin')) {
-        if (env.PROFILE === 'enquiries') throw new HttpError(404, 'Not found.');
+        if (env.PROFILE === 'enquiries' || newsletterCommissioning) throw new HttpError(404, 'Not found.');
         const user = await admin(request, env);
         if (path === '/admin/campaigns' && request.method === 'GET') return adminPage(env);
         if (path === '/api/admin/campaign-sources' && request.method === 'GET')
@@ -126,8 +151,7 @@ const handlers = {
         ) {
           const kind = path.endsWith('confirm') ? 'confirm' : 'unsubscribe';
           if (kind === 'confirm') requireOrigin(request, env);
-          const raw = await request.text();
-          if (raw.length > 4096) throw new HttpError(413, 'Too large.');
+          const raw = request.body ? await readRequestText(request,4096) : '';
           const fields = new URLSearchParams(raw);
           const token = url.searchParams.get('token') || fields.get('token') || '';
           try {
@@ -173,7 +197,7 @@ const handlers = {
         const optIn = data.marketingConsent && env.PROFILE !== 'enquiries'
           ? await subscriptionStatements(env, {
               requestKey: data.requestKey, email: data.email, name: data.name,
-              consent: true, interest: data.interest, turnstileToken: data.turnstileToken,
+              consent: true, interest: data.interest,
             }) : [];
         await env.DB.batch([
           env.DB.prepare(

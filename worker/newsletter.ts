@@ -1,16 +1,17 @@
 import { emailKey, hash, randomToken, signupSchema, subscriptionSchema } from '../packages/contracts';
 import project from '../project.json';
 import settings from '../content/settings/site.json';
-import type { Env, Subscriber } from './types';
+import type { Env } from './types';
 import { jobStatement, now, rateLimit } from './db';
 import { HttpError, readToken } from './security';
+import { newsletterCommissioning } from './deployment';
 
 /** Statements must execute together, immediately in this order, in one D1 batch.
  * changes() gates token creation on this batch's subscriber insert/update; later
  * statements use that unique token as the operation marker, never a stale JS read.
  */
 export async function subscriptionStatements(env: Env, input: unknown): Promise<D1PreparedStatement[]> {
-  const data = subscriptionSchema.parse(input);
+  const data = subscriptionSchema.omit({turnstileToken:true}).parse(input);
   if (!project.interests.some(i => i.id === data.interest)) throw new HttpError(400, 'Unknown interest.');
   if (!(await rateLimit(env, `email:${await hash(emailKey(data.email))}`, 3))) return [];
   const timestamp = now(), raw = randomToken(), tokenHash = await hash(raw), key = emailKey(data.email);
@@ -44,7 +45,11 @@ export async function subscriptionStatements(env: Env, input: unknown): Promise<
   ];
 }
 export async function subscribe(env: Env, input: unknown) {
-  const statements = await subscriptionStatements(env,signupSchema.parse(input));
+  const {turnstileToken: _protection, ...data} = signupSchema.parse(input);
+  await recordSubscription(env,data);
+}
+export async function recordSubscription(env: Env, input: unknown) {
+  const statements = await subscriptionStatements(env,input);
   if (statements.length) await env.DB.batch(statements);
 }
 export async function confirm(env: Env, raw: string) {
@@ -83,14 +88,14 @@ export async function confirm(env: Env, raw: string) {
       token.subscriber_id,
       token.generation,
     ),
-    jobStatement(
+    ...(!newsletterCommissioning ? [jobStatement(
       env,
       `welcome:${token.subscriber_id}:${token.generation}`,
       'welcome',
       {},
       token.subscriber_id,
       token.generation,
-    ),
+    )] : []),
     ...(env.PROFILE === 'nurture'
       ? [
           env.DB.prepare(

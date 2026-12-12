@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync} from 'node:fs';
-import {dirname, join} from 'node:path';
+import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseProject} from '../../packages/config/project.mjs';
 import {withConfigureLock} from '../configure-safety.mjs';
@@ -9,19 +9,24 @@ import {createWorkerConfig} from '../worker-config.mjs';
 import {parseProductionTarget} from './production.mjs';
 import {regularBytes, regularTree, sanitizedBuildEnv, snapshotReleaseInputs} from './release-inputs.mjs';
 
-const targetFile = 'scripts/deployment/informational-target.json';
+const informationalTarget = 'scripts/deployment/informational-target.json';
+const commissioningTarget = 'deployment.production.json';
+
+function assertAccess(infrastructure) {
+  if (!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(infrastructure.accessIssuer)
+    || !/^[a-f0-9]{64}$/.test(infrastructure.accessAudience) || !infrastructure.adminEmails.length) {
+    throw Error('Configure the production Cloudflare Access issuer, audience and administrators.');
+  }
+}
 
 export function createInformationalConfig(input, source, runDirectory) {
   const target = parseProductionTarget(input, source);
   const {project} = target;
   const infrastructure = project.infrastructure;
-  if (infrastructure.publicFormsEnabled || infrastructure.sendingEnabled || infrastructure.marketingEnabled) {
+  if (infrastructure.publicFormsEnabled || infrastructure.sendingEnabled || infrastructure.marketingEnabled || infrastructure.newsletterCommissioning) {
     throw Error('The informational build requires public forms and delivery to be disabled.');
   }
-  if (!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(infrastructure.accessIssuer)
-    || !/^[a-f0-9]{64}$/.test(infrastructure.accessAudience) || !infrastructure.adminEmails.length) {
-    throw Error('Configure the production Cloudflare Access issuer, audience and administrators.');
-  }
+  assertAccess(infrastructure);
   const base = createWorkerConfig(project, {siteUrl: '', workerUrl: '', tinaUrl: ''}, target);
   const {name, account_id, compatibility_date, compatibility_flags, workers_dev, preview_urls, routes} = base;
   const {ENVIRONMENT, ACCESS_ISSUER, ACCESS_AUDIENCE, ADMIN_EMAILS, EDITOR_EMAILS} = base.vars;
@@ -37,7 +42,31 @@ export function createInformationalConfig(input, source, runDirectory) {
   };
 }
 
-async function buildProduction(root, sourceEnv) {
+export function createCommissioningConfig(input, source, runDirectory) {
+  const target = parseProductionTarget(input, source);
+  const {project} = target;
+  const i = project.infrastructure;
+  if (!i.newsletterCommissioning || project.profile !== 'newsletter' || !project.modules.newsletterPrompt
+    || i.publicFormsEnabled || i.marketingEnabled
+    || i.allowedRecipients.length !== 1 || !i.adminEmails.includes(i.allowedRecipients[0].toLowerCase())
+    || /^0+$/.test(i.databaseId.replaceAll('-', ''))
+    || !i.turnstileSiteKey || /^[123]x0{10}/.test(i.turnstileSiteKey)
+    || !i.sesConfigurationSet || !i.snsTopicArn.startsWith(`arn:aws:sns:${i.sesRegion}:`)
+    || !i.runtimeBudget.dailyDispatchLimit || i.runtimeBudget.dailyDispatchLimit > 10) {
+    throw Error('Newsletter commissioning needs an approved test recipient, protected forms, a small sending allowance and the hosted dependencies.');
+  }
+  assertAccess(i);
+  const config = createWorkerConfig(project, {siteUrl:'', workerUrl:'', tinaUrl:''}, target);
+  return {
+    ...config, main: runDirectory + '/' + config.main,
+    assets: {...config.assets, directory: runDirectory + '/' + config.assets.directory},
+    d1_databases: config.d1_databases.map(binding => ({
+      ...binding, migrations_dir: runDirectory + '/' + binding.migrations_dir,
+    })),
+  };
+}
+
+async function buildProduction(root, sourceEnv, commissioning) {
   const {npm_execpath: pnpm, TINA_CLIENT_ID, TINA_TOKEN} = sourceEnv;
   if (!pnpm || !/^pnpm\.(c?js)$/.test(pnpm.split(/[\\/]/).at(-1))) {
     throw Error('Run build:production with pnpm 10.13.1.');
@@ -50,12 +79,14 @@ async function buildProduction(root, sourceEnv) {
   }
   await withConfigureLock(root, async () => {
     const snapshot = snapshotReleaseInputs(root);
-    const input = JSON.parse(snapshot.files.get(targetFile).bytes);
+    const targetFile = commissioning ? commissioningTarget : informationalTarget;
+    const input = JSON.parse(commissioning ? regularBytes(resolve(root), targetFile) : snapshot.files.get(targetFile).bytes);
     const source = parseProject(JSON.parse(snapshot.files.get('project.json').bytes));
     const target = parseProductionTarget(input, source);
     const run = 'run-' + randomUUID();
-    const config = createInformationalConfig(input, source, run);
-    const output = join(root, '.generated/production');
+    const config = (commissioning ? createCommissioningConfig : createInformationalConfig)(input, source, run);
+    const outputPath = commissioning ? '.generated/newsletter-commissioning' : '.generated/production';
+    const output = join(root, outputPath);
     mkdirSync(output, {recursive: true});
     const stat = lstatSync(output);
     if (!stat.isDirectory() || stat.isSymbolicLink()) throw Error('Unsafe production output directory.');
@@ -114,17 +145,22 @@ async function buildProduction(root, sourceEnv) {
       await command([join(workspace, 'node_modules/wrangler/bin/wrangler.js'), 'deploy',
         '--dry-run', '--config', draft, '--outdir', join(workspace, '.generated/worker-check')]);
       snapshot.assertUnchanged();
+      if (commissioning && JSON.stringify(JSON.parse(regularBytes(resolve(root), targetFile))) !== JSON.stringify(input)) {
+        throw Error('The commissioning target changed during the build.');
+      }
       renameSync(draft, destination);
     } finally {
       if (lstatSync(draft, {throwIfNoEntry: false})) unlinkSync(draft);
     }
-    console.log('Production package verified at .generated/production/wrangler.json');
+    console.log(`Production package verified at ${outputPath}/wrangler.json`);
   });
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   try {
-    await buildProduction(fileURLToPath(new URL('../../', import.meta.url)), process.env);
+    const flags = process.argv.slice(2);
+    if (flags.length > 1 || (flags.length && flags[0] !== '--newsletter-commissioning')) throw Error('Unsupported production build option.');
+    await buildProduction(fileURLToPath(new URL('../../', import.meta.url)), process.env, flags.length === 1);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

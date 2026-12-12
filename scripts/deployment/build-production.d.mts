@@ -10,3 +10,13 @@ export function createInformationalConfig(
   routes: Array<{pattern: string; custom_domain: boolean}>;
   assets: {directory: string; run_worker_first: string[]};
 };
+
+export function createCommissioningConfig(
+  input: unknown,
+  project: ProjectConfig,
+  runDirectory: string,
+): ReturnType<typeof createInformationalConfig> & {
+  vars: {ALLOWED_RECIPIENTS:string; MARKETING_ENABLED:string; SENDING_ENABLED:string};
+  d1_databases: Array<{database_id:string; migrations_dir:string}>;
+  queues: {consumers:Array<{dead_letter_queue:string}>};
+};

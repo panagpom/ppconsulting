@@ -1,6 +1,16 @@
 import identityMarker from '../.generated/deployment-identity-text.json';
 import {identityText,type DeploymentIdentity} from '../packages/config/deployment-identity.mjs';
+import project from '../project.json';
 import type {Env} from './types';
+export const newsletterCommissioning =
+ 'newsletterCommissioning' in project.infrastructure && project.infrastructure.newsletterCommissioning === true;
+
+export function commissioningRecipient(env:Pick<Env,'ALLOWED_RECIPIENTS'>) {
+ const recipients:readonly string[]=project.infrastructure.allowedRecipients;
+ const [recipient]=recipients;
+ return recipients.length===1&&env.ALLOWED_RECIPIENTS===recipient?recipient:undefined;
+}
+
 /** Run before metering, DB, dispatch or provider calls. */
 export function validateDeploymentIdentity(built:DeploymentIdentity|null,env:Partial<Env>){
  if(built===null){if(env.DEPLOYMENT_IDENTITY)throw Error('Deployment identity mismatch');return;}

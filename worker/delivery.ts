@@ -8,6 +8,11 @@ import { scopedToken } from './security';
 import type { Env, EmailJob, Subscriber, Campaign } from './types';
 import { now } from './db';
 import settings from '../content/settings/site.json';
+import { commissioningRecipient, newsletterCommissioning } from './deployment';
+
+export function commissioningDeliveryAllowed(env:Pick<Env,'ALLOWED_RECIPIENTS'>, kind:string, recipient:string) {
+  return kind === 'confirmation' && commissioningRecipient(env)?.toLowerCase() === recipient.toLowerCase();
+}
 
 export class DeliveryError extends Error {
   constructor(
@@ -37,6 +42,8 @@ async function send(env: Env, job: EmailJob, email: Message) {
     return `local-${job.id}`;
   }
   if (env.SENDING_ENABLED !== 'true') throw new DeliveryError('permanent', 'sending_disabled');
+  if (newsletterCommissioning && !commissioningDeliveryAllowed(env, job.kind, email.to))
+    throw new DeliveryError('permanent', 'commissioning_recipient_or_job_not_allowed');
   if (env.ENVIRONMENT !== 'production' && !env.ALLOWED_RECIPIENTS.split(',').includes(email.to))
     throw new DeliveryError('permanent', 'recipient_not_allowed');
   if (!env.AWS_ACCESS_KEY_ID || !env.AWS_SECRET_ACCESS_KEY)

@@ -2,13 +2,15 @@ import type {Env} from './types';
 import {createBudgetScope,meterEnvironment,type BudgetSnapshot} from './budget';
 import {resolveRuntimePolicy} from '../packages/config/runtime-budgets.mjs';
 import {dispatch} from './delivery';import {fanOut} from './campaigns';import {startEnrollments} from './workflow';import {persistUsage} from './usage';
+import {newsletterCommissioning} from './deployment';
 export interface ScheduledResult{deferred:boolean;failures:number;usage:BudgetSnapshot}
 export async function runScheduled(env:Env,at:number):Promise<ScheduledResult>{
  const policy=resolveRuntimePolicy(env.PROFILE),scope=createBudgetScope('scheduled',policy),context={scope,at};
+ if(newsletterCommissioning&&env.SENDING_ENABLED!=='true')return {deferred:false,failures:0,usage:scope.snapshot()};
  let failures=0,deferred=false;
  const run=async(task:string,fn:()=>Promise<any>)=>{try{const r=await fn();if(r?.deferred){deferred=true;scope.recordOutcome('deferred');}return r;}catch{failures++;console.error(JSON.stringify({task,error:'scheduled_task_failed'}));}};
  await run('delivery_dispatch',()=>dispatch(env,context));
- if(env.PROFILE!=='enquiries'){await run('campaign_fanout',()=>fanOut(env,context));await run('enrollments',()=>startEnrollments(env,context));}
+ if(env.PROFILE!=='enquiries'&&!newsletterCommissioning){await run('campaign_fanout',()=>fanOut(env,context));await run('enrollments',()=>startEnrollments(env,context));}
  if(Math.floor(at/60000)%policy.cleanupEveryMinutes===0){await run('cleanup',async()=>{
   const hold=scope.tryReserve('maintenance',{sqlStatements:3,externalCalls:0,internalCalls:3});if(!hold)return {deferred:true};
   const e=meterEnvironment(env,scope,hold,at);try{
