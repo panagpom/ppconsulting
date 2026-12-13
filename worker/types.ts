@@ -50,6 +50,7 @@ export interface Subscriber {
 }
 export interface EmailJob {
   id: string;
+  dedupe_key: string;
   kind: string;
   subscriber_id: string | null;
   campaign_id: string | null;

@@ -34,7 +34,7 @@ const json = (data: unknown, status = 200) =>
   });
 async function scheduled(env:Env){const result=await runScheduled(env,Date.now());if(result.failures)throw Error('Scheduled tasks failed.');}
 
-async function recordInquiry(env: Env, data: ReturnType<typeof inquirySchema.parse>) {
+async function recordInquiry(env: Env, data: ReturnType<typeof inquirySchema.parse>, topic = '') {
   const optIn = data.marketingConsent && env.PROFILE !== 'enquiries'
     ? await subscriptionStatements(env, {
         requestKey: data.requestKey, email: data.email, name: data.name,
@@ -49,6 +49,7 @@ async function recordInquiry(env: Env, data: ReturnType<typeof inquirySchema.par
     ),
     jobStatement(env, `inquiry:${data.requestKey}`, 'inquiry', {
       name: data.name, email: data.email, phone: data.phone, message: data.message,
+      topic,
     }),
     ...optIn,
   ]);
@@ -247,12 +248,13 @@ const handlers = {
         if (publicFormsDisabled) throw new HttpError(404, 'Not found.');
         requireOrigin(request, env);
         const data = inquirySchema.parse(await body(request));
-        if (data.contextId && !manifest.enquiryContexts.some((context) => context.id === data.contextId))
+        const context = manifest.enquiryContexts.find((context) => context.id === data.contextId);
+        if (data.contextId && !context)
           throw new HttpError(400, 'Unknown enquiry context.');
         if (!(await rateLimit(env, await ipKey(request), 10)))
           throw new HttpError(429, 'Please wait before trying again.');
         await verifyTurnstile(request, env, data.turnstileToken, 'contact');
-        await recordInquiry(env, data);
+        await recordInquiry(env, data, context?.title);
         if (isLocal(request, env)) ctx.waitUntil(drainLocal(env));
         return json({ message: 'Thank you. Your enquiry has been received.', requestId }, 202);
       }

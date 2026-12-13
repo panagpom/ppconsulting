@@ -18,9 +18,9 @@ export function getEnquiryContexts(content) {
 /** Acceptance is the locale union; the request supplies no trusted locale. */
 export function getAcceptedEnquiryContexts(contents) {
  const accepted=new Map();
- for(const content of contents)for(const {id,kind} of getEnquiryContexts(content)) {
+ for(const content of contents)for(const {id,kind,title} of getEnquiryContexts(content)) {
   if(accepted.has(id)&&accepted.get(id).kind!==kind)throw Error('Duplicate enquiry context: '+id);
-  if(!accepted.has(id))accepted.set(id,{id,kind});
+  if(!accepted.has(id))accepted.set(id,{id,kind,title});
  }
  return [...accepted.values()];
 }

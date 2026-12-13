@@ -3,7 +3,7 @@ import {reserveAdmission} from './admissions';
 import {parseRuntimeBudget} from '../packages/config/runtime-budgets.mjs';
 import { AwsClient } from 'aws4fetch';
 import type { Message } from '../packages/email';
-import { message, newsletterConfirmation } from '../packages/email';
+import { inquiryNotification, message, newsletterConfirmation } from '../packages/email';
 import { parseMediaSource } from '../packages/content/media.mjs';
 import { joinPath } from '../packages/content/publication.mjs';
 import type { SettingsCopy } from '../packages/content/types';
@@ -12,7 +12,14 @@ import type { Env, EmailJob, Subscriber, Campaign } from './types';
 import { now } from './db';
 import settings from '../content/settings/site.json';
 import privacy from '../content/pages/privacy.json';
+import manifest from './manifest';
 import { commissioningRecipient, newsletterCommissioning } from './deployment';
+
+const brand: SettingsCopy['brand'] = settings.brand;
+function brandLogo(siteOrigin: string) {
+  const logo = brand.logoRetina || brand.logo;
+  return logo ? new URL(parseMediaSource(logo).src, siteOrigin).href : undefined;
+}
 
 export function commissioningDeliveryAllowed(env:Pick<Env,'ALLOWED_RECIPIENTS'>, kind:string, recipient:string) {
   return kind === 'confirmation' && commissioningRecipient(env)?.toLowerCase() === recipient.toLowerCase();
@@ -148,26 +155,29 @@ async function performDelivery(env: Env, id: string) {
   if (!(await deliveryAllowed(env, job, subscriber))) return;
   const payload = JSON.parse(job.payload_json) as Record<string, string>;
   let email: Message;
-  if (job.kind === 'inquiry')
-    email = message(
-      env.NOTIFICATION_EMAIL,
-      'New website enquiry',
-      `${payload.name}\n${payload.email}\n${payload.phone || ''}\n\n${payload.message}`,
-      undefined,
-      payload.email,
-    );
-  else if (job.kind === 'test')
+  if (job.kind === 'inquiry') {
+    let topic = payload.topic;
+    if (topic === undefined) {
+      // Older queued notifications stored the selection only on the enquiry.
+      const inquiry = await env.DB.prepare('SELECT context_id FROM inquiry WHERE request_key=?')
+        .bind(job.dedupe_key.slice('inquiry:'.length)).first<{context_id:string}>();
+      topic = manifest.enquiryContexts.find(context => context.id === inquiry?.context_id)?.title ?? '';
+    }
+    email = inquiryNotification({
+      to: env.NOTIFICATION_EMAIL, brandName: brand.name,
+      logoUrl: brandLogo(env.ENVIRONMENT === 'local' ? env.LOCAL_SITE_URL : env.SITE_URL),
+      topic, name: payload.name, email: payload.email, phone: payload.phone, body: payload.message,
+    });
+  } else if (job.kind === 'test')
     email = message(payload.to, `[TEST] ${payload.subject}`, payload.text);
   else if (job.kind === 'confirmation') {
     const origin = env.ENVIRONMENT === 'local' ? env.LOCAL_WORKER_URL : env.SITE_URL;
     const siteOrigin = env.ENVIRONMENT === 'local' ? env.LOCAL_SITE_URL : env.SITE_URL;
-    const brand: SettingsCopy['brand'] = settings.brand;
-    const logo = brand.logoRetina || brand.logo;
     const unsubscribeToken = await scopedToken(env, subscriber!.id, subscriber!.generation, 'unsubscribe');
     email = newsletterConfirmation({
       to: subscriber!.email,
       brandName: brand.name,
-      logoUrl: logo ? new URL(parseMediaSource(logo).src, siteOrigin).href : undefined,
+      logoUrl: brandLogo(siteOrigin),
       confirmationUrl: `${origin}/newsletter/confirm?token=${payload.token}`,
       unsubscribeUrl: `${origin}/newsletter/unsubscribe?token=${unsubscribeToken}`,
       privacyUrl: new URL(joinPath('el', privacy.slug), siteOrigin).href,
