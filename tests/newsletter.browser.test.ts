@@ -12,7 +12,9 @@ it.skipIf(!base)('completes the Greek newsletter flow on desktop and mobile usin
     for (const width of [1440, 390]) {
       const email = `newsletter-${randomUUID()}@example.com`;
       const page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: 'reduce' });
-      await page.clock.install();
+      const start = new Date();
+      await page.clock.install({ time: start });
+      await page.clock.pauseAt(new Date(start.getTime() + 1000));
       await page.goto(`${base}/el`);
       // Require the worker's local-only capture route before submitting a synthetic address.
       const inbox = await page.request.get(`${base}/api/local/emails`);
@@ -27,17 +29,26 @@ it.skipIf(!base)('completes the Greek newsletter flow on desktop and mobile usin
       await browserExpect(emailField).toBeVisible();
       const preview = footer.getByRole('button', {name:'Προεπισκόπηση modal newsletter'});
       await browserExpect(preview).toBeVisible();
+      await page.clock.fastForward(25000);
+      await browserExpect(automatic).toBeHidden();
+      if (width === 390) {
+        await page.evaluate(() => window.scrollBy(0, 300));
+        await page.clock.runFor(250);
+      } else {
+        await page.mouse.move(20, 200);
+      }
+      await page.clock.fastForward(2500);
+      await browserExpect(automatic).toBeHidden();
+      await page.clock.fastForward(500);
+      await browserExpect(automatic.getByRole('heading')).toBeFocused();
+      await page.keyboard.press('Escape');
+      await browserExpect(automatic).toBeHidden();
+      await page.clock.resume();
       if (width === 1440) {
         await preview.click();
         await browserExpect(automatic).toBeVisible();
         await page.keyboard.press('Escape');
         await browserExpect(preview).toBeFocused();
-      }
-      if (width === 390) {
-        await page.clock.fastForward(25000);
-        await browserExpect(automatic.getByRole('heading')).toBeFocused();
-        await page.keyboard.press('Escape');
-        await browserExpect(automatic).toBeHidden();
       }
       expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
       const submit = panel.getByRole('button', { name: 'Εγγραφή στο newsletter', exact: true });

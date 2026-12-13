@@ -8,7 +8,7 @@
     "modalEnabled": true,
     "autoOpen": true,
     "footerMode": "inline",
-    "delaySeconds": 20,
+    "delaySeconds": 3,
     "dismissDays": 30,
     "acceptedDays": 180,
     "interestId": "updates",

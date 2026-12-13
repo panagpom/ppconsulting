@@ -43,6 +43,17 @@ export function initVisitorExperience(root:HTMLElement){
  for(const type of ['visibilitychange','focusout','focusin'])listen(document,type,()=>scheduler.reconsider());
  // Native close events do not bubble. Defer again after another dialog closes.
  for(const dialog of Array.from(document.querySelectorAll('dialog')))listen(dialog,'close',()=>scheduler.reconsider());
- if(root.dataset.autoEligible==='true'&&dialogSupported&&newsletter)scheduler.start();
+ if(root.dataset.autoEligible==='true'&&dialogSupported&&newsletter){
+  const interaction=new AbortController();
+  function startAfterInteraction(event:Event){
+   if(!event.isTrusted)return;
+   interaction.abort();
+   scheduler.start();
+  }
+  for(const type of ['pointermove','pointerdown','keydown','touchstart','wheel','scroll']){
+   window.addEventListener(type,startAfterInteraction,{capture:true,passive:true,signal:interaction.signal});
+  }
+  removers.push(()=>interaction.abort());
+ }
  return ()=>{stopped=true;scheduler.stop();forms.forEach(f=>f.destroy());removers.forEach(fn=>fn());resetVisitorControls(root);if(newsletter?.open)newsletter.close();if(preferences?.open)preferences.close();initialized.delete(root);};
 }
