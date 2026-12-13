@@ -40,7 +40,9 @@ it.skipIf(!base)('completes the Greek newsletter flow on desktop and mobile usin
       await page.clock.fastForward(2500);
       await browserExpect(automatic).toBeHidden();
       await page.clock.fastForward(500);
-      await browserExpect(automatic.getByRole('heading')).toBeFocused();
+      const heading = automatic.getByRole('heading');
+      await browserExpect(heading).toBeFocused();
+      await browserExpect(heading).toHaveCSS('outline-style', 'none');
       await page.keyboard.press('Escape');
       await browserExpect(automatic).toBeHidden();
       await page.clock.resume();

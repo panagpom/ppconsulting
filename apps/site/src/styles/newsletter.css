@@ -5,6 +5,8 @@
 .newsletter-subscriber-options label { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 44px; cursor: pointer; }
 .newsletter-subscriber-options input { margin: 0; inline-size: 1.125rem; block-size: 1.125rem; accent-color: var(--color-brand-accent); }
 
+[data-newsletter-dialog] #newsletter-title:focus { outline: none; }
+
 :is(.newsletter-footer--inline, .visitor-dialog[data-newsletter-dialog]) {
   --newsletter-accent-gradient: linear-gradient(120deg, transparent 30%, color-mix(in srgb, var(--color-brand-accent) 9%, transparent));
 }
