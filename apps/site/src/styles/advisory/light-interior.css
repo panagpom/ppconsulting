@@ -3,6 +3,9 @@
   --interior-title: clamp(2.1rem, 4.6vw, 4rem);
   --interior-heading: clamp(1.75rem, 3.5vw, 2.75rem);
   --interior-scrim: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  --interior-intro-wash:
+    radial-gradient(ellipse 66% 80% at 92% 0%, color-mix(in srgb, var(--color-brand-accent) 9%, transparent), transparent 100%),
+    linear-gradient(180deg, var(--hero-background-surface, color-mix(in srgb, var(--color-surface-muted) 58%, var(--color-surface))), var(--color-surface) 92%);
 }
 
 html[lang] .light-interior :is(h1, h2, h3, h4, .contact-page-grid .page-header h1) {
@@ -35,6 +38,21 @@ html[lang] .light-interior :is(.ds-section h2, .contact-form-panel h2) { font-si
 .light-interior :is(.ds-hero.hero.ds-hero--editorial, .hero:not(.light-split)) {
   min-block-size: 0;
   padding-block: var(--interior-space);
+}
+.light-interior .home-hero-band:not(:has(.hero-background)),
+.light-interior .offering-intro,
+.light-interior .interior-detail:not(.article-detail) .interior-detail-intro {
+  background-color: var(--color-surface);
+  background-image: var(--interior-intro-wash);
+}
+.light-interior .home-hero-band .advisory-page-hero.ds-hero {
+  padding-block-end: clamp(1.75rem, 4vw, 3.25rem);
+}
+.light-interior .home-hero-band + .home-section-band > .ds-section--editorial {
+  padding-block-start: clamp(1.5rem, 3.5vw, 3rem);
+}
+html:is([data-a11y-contrast='1'], [data-a11y-contrast='2']) .light-interior {
+  --interior-intro-wash: none;
 }
 .light-interior :is(.ds-hero-copy, .page-header, .interior-detail-intro) .description {
   max-inline-size: 57ch;
@@ -220,7 +238,6 @@ html[lang] .light-interior .article-detail h1.ds-heading {
   display: block;
   border: 0;
   padding-block: clamp(2rem, 5vw, 4.5rem);
-  background: radial-gradient(ellipse at 18% 15%, var(--color-surface), var(--color-surface-muted));
 }
 .offering-intro-layout {
   display: grid;
