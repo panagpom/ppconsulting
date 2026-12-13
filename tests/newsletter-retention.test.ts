@@ -12,9 +12,9 @@ it('expires pending signups, removes identifying details on withdrawal, and enfo
   const db = new DatabaseSync(':memory:');
   try {
     const migrations = readdirSync('migrations').filter(name => name.endsWith('.sql')).sort();
-    const retentionMigration = migrations.pop()!;
-    expect(retentionMigration).toBe('0007_newsletter_retention.sql');
-    for (const migration of migrations) {
+    const retentionMigration = '0007_newsletter_retention.sql';
+    expect(migrations).toContain(retentionMigration);
+    for (const migration of migrations.filter(name => name < retentionMigration)) {
       db.exec(readFileSync(`migrations/${migration}`, 'utf8'));
     }
     db.exec(`INSERT INTO subscriber (id,email,email_key,status,created_at,last_requested_at,consent_version)

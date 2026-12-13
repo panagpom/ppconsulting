@@ -14,6 +14,7 @@ const infrastructure = z.strictObject({
   publicFormsEnabled: z.boolean().default(true),
   publicNewsletterEnabled: z.boolean().optional(),
   contactCommissioning: z.boolean().default(false),
+  contactRetentionMonths: z.number().int().positive().max(120).optional(),
   newsletterRetentionEnabled: z.boolean().default(false),
   newsletterCommissioning: z.boolean().default(false),
   turnstileSiteKey:z.string().regex(/^[A-Za-z0-9_-]{1,100}$|^$/).default(''),

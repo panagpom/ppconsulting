@@ -10,8 +10,9 @@
     "accessAudience": "1d0eb30595190c339e436015f5fc5bd597fcdf40ce961f2c89328349a411184f",
     "adminEmails": ["panagpom@gmail.com"],
     "editorEmails": [],
-    "publicFormsEnabled": false,
-    "contactCommissioning": true,
+    "publicFormsEnabled": true,
+    "contactCommissioning": false,
+    "contactRetentionMonths": 12,
     "publicNewsletterEnabled": true,
     "newsletterCommissioning": false,
     "newsletterRetentionEnabled": true,
@@ -24,8 +25,8 @@
     "sesConfigurationSet": "ppconsulting-newsletter",
     "snsTopicArn": "arn:aws:sns:eu-north-1:218733195064:ppconsulting-newsletter-feedback",
     "runtimeBudget": {
-      "dailyDispatchLimit": 25,
-      "transactionalReserve": 25
+      "dailyDispatchLimit": 50,
+      "transactionalReserve": 50
     },
     "providerAnalytics": {
       "enabled": false,

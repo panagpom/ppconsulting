@@ -65,8 +65,8 @@ export function createPublicNewsletterConfig(input, source, runDirectory) {
     || !newsletterDependenciesReady(i) || i.runtimeBudget.transactionalReserve === 0) {
     throw Error('Public newsletter production needs an explicit signup setting, confirmation sending, retention cleanup, a dispatch reserve and the hosted dependencies.');
   }
-  if (i.publicFormsEnabled && input.infrastructure?.publicFormsEnabled !== true) {
-    throw Error('Public contact requires an explicit production setting.');
+  if (i.publicFormsEnabled && (input.infrastructure?.publicFormsEnabled !== true || !i.contactRetentionMonths)) {
+    throw Error('Public contact requires explicit production enablement and a contact retention period.');
   }
   if (i.contactCommissioning && (i.publicFormsEnabled || !i.adminEmails.includes(i.notificationEmail.toLowerCase()))) {
     throw Error('Contact commissioning requires the public form to be closed and an administrator as the test recipient.');

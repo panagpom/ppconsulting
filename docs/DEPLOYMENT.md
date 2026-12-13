@@ -82,6 +82,10 @@ the enquiry and enqueues the same notification used by the public form. Verify
 receipt and the Reply-To header before closing the test route. After the
 contact privacy and retention policy is ready, set `contactCommissioning` to
 `false` and explicitly set `publicFormsEnabled` to `true` for the public form.
+Set `contactRetentionMonths` in the same production target. Apply
+`0008_contact_retention.sql` to the verified production D1 database before
+deploying a build with retention configured. The privacy page displays this
+setting when the contact form is public.
 Keep `publicFormsEnabled` false to leave the contact form closed and set
 `publicNewsletterEnabled` true to expose the Turnstile-protected newsletter form.
 The public build requires `newsletterCommissioning` false, `sendingEnabled` true,

@@ -44,7 +44,8 @@ it('packages only the informational site and Access-protected editor', () => {
 
 it('can build a public newsletter protected by Turnstile while the public contact form stays disabled', () => {
   const project = parseProject(JSON.parse(readFileSync('project.json', 'utf8')));
-  const input = JSON.parse(readFileSync('deployment.production.json', 'utf8'));
+  const production = JSON.parse(readFileSync('deployment.production.json', 'utf8'));
+  const input = {...production, infrastructure: {...production.infrastructure, publicFormsEnabled:false, contactCommissioning:true}};
   const config = createPublicNewsletterConfig(input, project, 'run-test');
   expect(config.vars).toMatchObject({ SENDING_ENABLED: 'true', MARKETING_ENABLED: 'false' });
   expect(config.main).toBe('run-test/worker/index.ts');
@@ -61,13 +62,17 @@ it('can build a public newsletter protected by Turnstile while the public contac
 
 it('allows a Turnstile-protected public contact form alongside the public newsletter when explicitly enabled', () => {
   const project = parseProject(JSON.parse(readFileSync('project.json', 'utf8')));
-  const input = JSON.parse(readFileSync('deployment.production.json', 'utf8'));
-  const target = {...input, infrastructure: {...input.infrastructure, publicFormsEnabled:true, contactCommissioning:false}};
+  const target = JSON.parse(readFileSync('deployment.production.json', 'utf8'));
   const config = createPublicNewsletterConfig(target, project, 'run-test');
-  expect(config.vars).toMatchObject({NOTIFICATION_EMAIL:input.infrastructure.notificationEmail});
+  expect(config.vars).toMatchObject({NOTIFICATION_EMAIL:target.infrastructure.notificationEmail});
   const production = parseProductionTarget(target, project).project;
+  expect(production.infrastructure.contactRetentionMonths).toBe(12);
+  expect(production.infrastructure.runtimeBudget).toMatchObject({dailyDispatchLimit:50, transactionalReserve:50});
+  expect(() => createPublicNewsletterConfig({
+    ...target, infrastructure: {...target.infrastructure, contactRetentionMonths:undefined},
+  }, project, 'run-test')).toThrow(/contact retention period/);
   for (const kind of ['contact', 'newsletter'] as const) {
-    expect(formProtection(production, false, kind)).toEqual({mode:'turnstile', siteKey:input.infrastructure.turnstileSiteKey});
+    expect(formProtection(production, false, kind)).toEqual({mode:'turnstile', siteKey:target.infrastructure.turnstileSiteKey});
   }
   expect(() => createPublicNewsletterConfig({
     ...target, infrastructure: {...target.infrastructure, contactCommissioning:true},
@@ -107,7 +112,7 @@ it('keeps newsletter commissioning separate from the informational Worker', () =
   const project = parseProject(JSON.parse(readFileSync('project.json', 'utf8')));
   const production = JSON.parse(readFileSync('deployment.production.json', 'utf8'));
   const target = {...production, infrastructure: {
-    ...production.infrastructure, newsletterCommissioning:true, publicNewsletterEnabled:false, contactCommissioning:false,
+    ...production.infrastructure, newsletterCommissioning:true, publicFormsEnabled:false, publicNewsletterEnabled:false, contactCommissioning:false,
     newsletterRetentionEnabled:false, runtimeBudget:{dailyDispatchLimit:5,transactionalReserve:5},
   }};
   const config = createCommissioningConfig(target, project, 'run-test');

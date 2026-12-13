@@ -18,7 +18,9 @@ Verify SES sender permissions, verified identities, SPF/DKIM/DMARC, account send
 
 For the newsletter, pending records expire when the 48-hour confirmation window ends. Active records remain until withdrawal or suppression. At that point the scheduled Worker removes the original subscriber record and related operational records. For 12 months it keeps a keyed address digest, the consent version and timestamps, and the final status. A later explicit signup can reopen a withdrawal. The digest blocks signup for a retained hard bounce or complaint. This requires `newsletterRetentionEnabled` and migration `0007_newsletter_retention.sql`.
 
-This procedure covers the live newsletter database. Document handling of provider logs, exports and recovery copies, and reapply retention after database recovery before reopening signup. Retain the current token secret securely because it is also used, with a different message prefix, to derive the retained address digest. If it must be rotated, handle the remaining suppression records before removing access to the prior key. Contact-form retention remains outside this newsletter rollout.
+This procedure covers the live newsletter database. Document handling of provider logs, exports and recovery copies, and reapply retention after database recovery before reopening signup. Retain the current token secret securely because it is also used, with a different message prefix, to derive the retained address digest. If it must be rotated, handle the remaining suppression records before removing access to the prior key.
+
+Contact retention is controlled by `contactRetentionMonths` in the production target. The scheduled Worker removes expired enquiries and their queued notification copies in bounded D1 transactions after their UTC anniversary date. Migration `0008_contact_retention.sql` adds the selection index. The current period also applies to existing enquiry records. The inbox operator must separately remove matching notification emails from the mailbox after the same period and review any copies kept in exports or other folders.
 
 ## Release gates
 

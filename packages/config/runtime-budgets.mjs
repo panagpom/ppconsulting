@@ -10,5 +10,5 @@ export function resolveRuntimePolicy(profile){
  const allocations={enquiries:[32,0,0,28],newsletter:[24,10,0,20],nurture:[12,10,14,8]}[profile];
  if(!allocations)throw Error('Unknown runtime profile');
  const [dispatch,campaign,enrollment,maxDispatchJobs]=allocations;
- return Object.freeze({ceilings:Object.freeze({sqlStatements:40,externalCalls:40,internalCalls:800}),scheduledSqlAllowances:Object.freeze({dispatch,campaign,enrollment,maintenance:4}),maxDispatchJobs,maxFanoutRecipients:4,consumerBatchSize:1,consumerConcurrency:1,cleanupLimit:100,cleanupEveryMinutes:15,telemetryStatementReserve:1});
+ return Object.freeze({ceilings:Object.freeze({sqlStatements:40,externalCalls:40,internalCalls:800}),scheduledSqlAllowances:Object.freeze({dispatch,campaign,enrollment,maintenance:7}),maxDispatchJobs,maxFanoutRecipients:4,consumerBatchSize:1,consumerConcurrency:1,cleanupLimit:100,cleanupEveryMinutes:15,telemetryStatementReserve:1});
 }

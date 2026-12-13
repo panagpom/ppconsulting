@@ -1,0 +1,13 @@
+---
+import type {RenderContext} from '../../lib/render-context';
+interface Props {context:RenderContext;pageId?:string;sectionId:string;locale:string}
+const {context,pageId,sectionId,locale}=Astro.props;
+const {contactRetentionMonths:months,publicFormsEnabled}=context.project.infrastructure;
+const visible=pageId==='privacy'&&sectionId==='privacy_details'&&publicFormsEnabled&&months!==undefined;
+const el=locale==='el';
+---
+{visible&&<>
+  <h2>{el?'Φόρμα επικοινωνίας':'Contact form'}</h2>
+  <p>{el?'Χρησιμοποιούμε το όνομα, το email, το μήνυμα και τυχόν προαιρετικά στοιχεία που συμπληρώνετε για να χειριστούμε το αίτημά σας. Η φόρμα προστατεύεται από την Cloudflare, το αίτημα αποθηκεύεται στη βάση της και η ειδοποίηση αποστέλλεται μέσω Amazon SES στο γραμματοκιβώτιό μας.':'We use your name, email, message and any optional details you provide to handle your enquiry. Cloudflare protects the form and hosts the database, and Amazon SES delivers a notification to our mailbox.'}</p>
+  <p>{el?`Η περίοδος διατήρησης είναι ${months} ${months===1?'μήνας':'μήνες'} από την υποβολή. Τα αιτήματα και τα αντίγραφά τους στην ουρά αποστολής διαγράφονται αυτόματα από τη βάση μετά τη λήξη της περιόδου. Τα αντίγραφα στο γραμματοκιβώτιό μας διαγράφονται χωριστά.`:`The retention period is ${months} ${months===1?'month':'months'} from submission. Enquiries and their queued copies are removed automatically from the database after that period. Copies in our mailbox are removed separately.`}</p>
+</>}
