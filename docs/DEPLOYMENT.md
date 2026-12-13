@@ -72,6 +72,16 @@ The connected Worker can keep its existing build and deploy commands when openin
 the public newsletter. For a build that specifically requires the public target,
 use `pnpm run build:newsletter-production` and use the matching
 `.generated/newsletter-production/wrangler.json` for deployment.
+
+For a restricted contact test on a public newsletter deployment, set
+`contactCommissioning` to `true` and keep `publicFormsEnabled` set to `false`.
+The operator can submit a synthetic message at `/cms/contact-test` after
+Cloudflare Access authentication and a Turnstile check. The Worker restricts
+this action to the administrator configured as `notificationEmail`. It writes
+the enquiry and enqueues the same notification used by the public form. Verify
+receipt and the Reply-To header before closing the test route. After the
+contact privacy and retention policy is ready, set `contactCommissioning` to
+`false` and explicitly set `publicFormsEnabled` to `true` for the public form.
 Keep `publicFormsEnabled` false to leave the contact form closed and set
 `publicNewsletterEnabled` true to expose the Turnstile-protected newsletter form.
 The public build requires `newsletterCommissioning` false, `sendingEnabled` true,

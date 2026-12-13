@@ -59,6 +59,24 @@ it('can build a public newsletter protected by Turnstile while the public contac
   expect(() => createCommissioningConfig(input, project, 'run-test')).toThrow(/commissioning/i);
 });
 
+it('allows a Turnstile-protected public contact form alongside the public newsletter when explicitly enabled', () => {
+  const project = parseProject(JSON.parse(readFileSync('project.json', 'utf8')));
+  const input = JSON.parse(readFileSync('deployment.production.json', 'utf8'));
+  const target = {...input, infrastructure: {...input.infrastructure, publicFormsEnabled:true, contactCommissioning:false}};
+  const config = createPublicNewsletterConfig(target, project, 'run-test');
+  expect(config.vars).toMatchObject({NOTIFICATION_EMAIL:input.infrastructure.notificationEmail});
+  const production = parseProductionTarget(target, project).project;
+  for (const kind of ['contact', 'newsletter'] as const) {
+    expect(formProtection(production, false, kind)).toEqual({mode:'turnstile', siteKey:input.infrastructure.turnstileSiteKey});
+  }
+  expect(() => createPublicNewsletterConfig({
+    ...target, infrastructure: {...target.infrastructure, contactCommissioning:true},
+  }, project, 'run-test')).toThrow(/public form to be closed/);
+  expect(() => createPublicNewsletterConfig({
+    ...target, infrastructure: {...target.infrastructure, publicFormsEnabled:false, contactCommissioning:true, notificationEmail:'other@example.org'},
+  }, project, 'run-test')).toThrow(/administrator as the test recipient/);
+});
+
 it('only serves the hosted editor to authorized requests and replaces its inherited CSP', async () => {
   const fetchAsset = vi.fn(async () => new Response('editor', {headers:{
     'Content-Security-Policy': "default-src 'self'",
@@ -89,7 +107,7 @@ it('keeps newsletter commissioning separate from the informational Worker', () =
   const project = parseProject(JSON.parse(readFileSync('project.json', 'utf8')));
   const production = JSON.parse(readFileSync('deployment.production.json', 'utf8'));
   const target = {...production, infrastructure: {
-    ...production.infrastructure, newsletterCommissioning:true, publicNewsletterEnabled:false,
+    ...production.infrastructure, newsletterCommissioning:true, publicNewsletterEnabled:false, contactCommissioning:false,
     newsletterRetentionEnabled:false, runtimeBudget:{dailyDispatchLimit:5,transactionalReserve:5},
   }};
   const config = createCommissioningConfig(target, project, 'run-test');

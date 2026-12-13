@@ -25,6 +25,7 @@ import manifest from './manifest';
 import settings from '../content/settings/site.json';
 export { WelcomeWorkflow } from './workflow';
 const publicFormsDisabled = 'publicFormsEnabled' in project.infrastructure && project.infrastructure.publicFormsEnabled === false;
+const contactCommissioning = 'contactCommissioning' in project.infrastructure && project.infrastructure.contactCommissioning === true;
 const newsletterSignupEnabled = publicNewsletterEnabled({ ...project.infrastructure, publicFormsEnabled: !publicFormsDisabled, newsletterCommissioning });
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -32,6 +33,27 @@ const json = (data: unknown, status = 200) =>
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options':'nosniff', 'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'" },
   });
 async function scheduled(env:Env){const result=await runScheduled(env,Date.now());if(result.failures)throw Error('Scheduled tasks failed.');}
+
+async function recordInquiry(env: Env, data: ReturnType<typeof inquirySchema.parse>) {
+  const optIn = data.marketingConsent && env.PROFILE !== 'enquiries'
+    ? await subscriptionStatements(env, {
+        requestKey: data.requestKey, email: data.email, name: data.name,
+        consent: true, interest: data.interest,
+      }) : [];
+  await env.DB.batch([
+    env.DB.prepare(
+      'INSERT OR IGNORE INTO inquiry(id,request_key,name,email,phone,context_id,message,privacy_version,marketing_requested,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
+    ).bind(
+      crypto.randomUUID(), data.requestKey, data.name, data.email, data.phone, data.contextId,
+      data.message, settings.legal.privacyVersion, Number(data.marketingConsent), now(),
+    ),
+    jobStatement(env, `inquiry:${data.requestKey}`, 'inquiry', {
+      name: data.name, email: data.email, phone: data.phone, message: data.message,
+    }),
+    ...optIn,
+  ]);
+}
+
 const handlers = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url),
@@ -84,6 +106,35 @@ const handlers = {
           interest:settings.newsletterPrompt.interestId, subscriberType,
         });
         return newsletterPage('Το αίτημα δοκιμής καταχωρίστηκε', '<p>Ελέγξτε το email σας μετά τον επόμενο κύκλο αποστολής.</p>');
+      }
+      if (path === '/cms/contact-test') {
+        if (!contactCommissioning || !publicFormsDisabled || env.ENVIRONMENT !== 'production')
+          throw new HttpError(404, 'Not found.');
+        const operator = await admin(request, env);
+        if (env.NOTIFICATION_EMAIL.toLowerCase() !== operator)
+          throw new HttpError(403, 'The test is restricted to the configured notification recipient.');
+        const sending = env.SENDING_ENABLED === 'true' && Boolean(env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY);
+        if (request.method === 'GET') {
+          const form = sending
+            ? `<form method="post"><div class="cf-turnstile" data-sitekey="${escapeHtml(env.TURNSTILE_SITE_KEY ?? '')}" data-action="contact"></div><button>Αποστολή δοκιμαστικού μηνύματος</button></form>`
+            : '<p>Η αποστολή δοκιμής δεν είναι διαθέσιμη.</p>';
+          return newsletterPage('Δοκιμή φόρμας επικοινωνίας', `<p>Το δοκιμαστικό μήνυμα θα σταλεί στο ${escapeHtml(operator)}.</p>` + form, '/el', 200, sending);
+        }
+        if (request.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
+        requireOrigin(request, env);
+        if (!sending) throw new HttpError(503, 'Contact test sending is not configured.');
+        const fields = new URLSearchParams(await readRequestText(request, 4096));
+        const data = inquirySchema.parse({
+          requestKey: crypto.randomUUID(), name: 'Δοκιμή PPConsulting', email: operator,
+          message: 'Δοκιμαστικό μήνυμα από τη φόρμα επικοινωνίας της PPConsulting.',
+          privacyAccepted: true, turnstileToken: fields.get('cf-turnstile-response') ?? '',
+        });
+        if (!(await rateLimit(env, `contact-test:${await ipKey(request)}`, 3)))
+          throw new HttpError(429, 'Please wait before trying again.');
+        await verifyTurnstile(request, env, data.turnstileToken, 'contact');
+        await recordInquiry(env, data);
+        return newsletterPage('Το δοκιμαστικό μήνυμα καταχωρίστηκε',
+          `<p>Κωδικός δοκιμής: <code>${escapeHtml(data.requestKey)}</code>.</p><p>Ελέγξτε το Gmail σας μετά τον επόμενο κύκλο αποστολής.</p>`, '/el', 202);
       }
       if (path === '/cms' || path.startsWith('/cms/')) {
         await editor(request, env);
@@ -201,34 +252,7 @@ const handlers = {
         if (!(await rateLimit(env, await ipKey(request), 10)))
           throw new HttpError(429, 'Please wait before trying again.');
         await verifyTurnstile(request, env, data.turnstileToken, 'contact');
-        const optIn = data.marketingConsent && env.PROFILE !== 'enquiries'
-          ? await subscriptionStatements(env, {
-              requestKey: data.requestKey, email: data.email, name: data.name,
-              consent: true, interest: data.interest,
-            }) : [];
-        await env.DB.batch([
-          env.DB.prepare(
-            'INSERT OR IGNORE INTO inquiry(id,request_key,name,email,phone,context_id,message,privacy_version,marketing_requested,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
-          ).bind(
-            crypto.randomUUID(),
-            data.requestKey,
-            data.name,
-            data.email,
-            data.phone,
-            data.contextId,
-            data.message,
-            settings.legal.privacyVersion,
-            Number(data.marketingConsent),
-            now(),
-          ),
-          jobStatement(env, `inquiry:${data.requestKey}`, 'inquiry', {
-            name: data.name,
-            email: data.email,
-            phone: data.phone,
-            message: data.message,
-          }),
-          ...optIn,
-        ]);
+        await recordInquiry(env, data);
         if (isLocal(request, env)) ctx.waitUntil(drainLocal(env));
         return json({ message: 'Thank you. Your enquiry has been received.', requestId }, 202);
       }

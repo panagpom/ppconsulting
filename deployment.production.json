@@ -11,6 +11,7 @@
     "adminEmails": ["panagpom@gmail.com"],
     "editorEmails": [],
     "publicFormsEnabled": false,
+    "contactCommissioning": true,
     "publicNewsletterEnabled": true,
     "newsletterCommissioning": false,
     "newsletterRetentionEnabled": true,

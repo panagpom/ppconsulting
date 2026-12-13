@@ -24,7 +24,7 @@ export function createInformationalConfig(input, source, runDirectory) {
   const target = parseProductionTarget(input, source);
   const {project} = target;
   const infrastructure = project.infrastructure;
-  if (infrastructure.publicFormsEnabled || publicNewsletterEnabled(infrastructure) || infrastructure.sendingEnabled || infrastructure.marketingEnabled || infrastructure.newsletterCommissioning) {
+  if (infrastructure.publicFormsEnabled || publicNewsletterEnabled(infrastructure) || infrastructure.sendingEnabled || infrastructure.marketingEnabled || infrastructure.newsletterCommissioning || infrastructure.contactCommissioning) {
     throw Error('The informational build requires public forms and delivery to be disabled.');
   }
   assertAccess(infrastructure);
@@ -48,7 +48,7 @@ export function createCommissioningConfig(input, source, runDirectory) {
   const {project} = target;
   const i = project.infrastructure;
   if (!i.newsletterCommissioning || project.profile !== 'newsletter' || !project.modules.newsletterPrompt
-    || i.publicFormsEnabled || i.publicNewsletterEnabled || i.marketingEnabled
+    || i.publicFormsEnabled || i.publicNewsletterEnabled || i.marketingEnabled || i.contactCommissioning
     || i.allowedRecipients.length !== 1 || !i.adminEmails.includes(i.allowedRecipients[0].toLowerCase())
     || !newsletterDependenciesReady(i) || i.runtimeBudget.dailyDispatchLimit > 10) {
     throw Error('Newsletter commissioning needs an approved test recipient, protected forms, a small sending allowance and the hosted dependencies.');
@@ -61,9 +61,15 @@ export function createPublicNewsletterConfig(input, source, runDirectory) {
   const {project} = target;
   const i = project.infrastructure;
   if (project.profile !== 'newsletter' || !project.modules.newsletterPrompt || i.newsletterCommissioning
-    || i.publicFormsEnabled || i.publicNewsletterEnabled !== true || !i.sendingEnabled || !i.newsletterRetentionEnabled
+    || i.publicNewsletterEnabled !== true || !i.sendingEnabled || !i.newsletterRetentionEnabled
     || !newsletterDependenciesReady(i) || i.runtimeBudget.transactionalReserve === 0) {
     throw Error('Public newsletter production needs an explicit signup setting, confirmation sending, retention cleanup, a dispatch reserve and the hosted dependencies.');
+  }
+  if (i.publicFormsEnabled && input.infrastructure?.publicFormsEnabled !== true) {
+    throw Error('Public contact requires an explicit production setting.');
+  }
+  if (i.contactCommissioning && (i.publicFormsEnabled || !i.adminEmails.includes(i.notificationEmail.toLowerCase()))) {
+    throw Error('Contact commissioning requires the public form to be closed and an administrator as the test recipient.');
   }
   if (!project.contentReviewed || !project.legalReviewed) {
     throw Error('Review the production content and legal wording before building a public newsletter signup.');
@@ -162,20 +168,28 @@ async function buildProduction(root, sourceEnv, mode) {
     }
     const assets = join(workspace, 'apps/site/dist');
     renameSync(cms, join(assets, 'cms'));
+    const publicContact = publicNewsletter && target.project.infrastructure.publicFormsEnabled;
+    let foundContact = false;
     let foundNewsletter = false;
     for (const file of Object.keys(regularTree(assets))) {
       const bytes = regularBytes(assets, file);
       if (bytes.includes(Buffer.from(TINA_TOKEN))) throw Error('A Tina credential was found in deployable assets.');
       if (!file.startsWith('cms/') && file.endsWith('.html')) {
         const html = bytes.toString();
+        const contact = /<form\b[^>]*\bid="contact-form"/.test(html);
         const newsletter = /<form\b[^>]*\bdata-newsletter-form/.test(html);
-        if (/<form\b[^>]*\bid="contact-form"/.test(html) || (newsletter && !publicNewsletter)) {
+        if ((contact && !publicContact) || (newsletter && !publicNewsletter)) {
           throw Error('Unexpected public form in ' + file);
         }
+        if (contact && !/<form\b(?=[^>]*\bid="contact-form")(?=[^>]*\bdata-protection-mode="turnstile")/.test(html)) {
+          throw Error('Contact form is missing Turnstile protection in ' + file);
+        }
+        foundContact ||= contact;
         foundNewsletter ||= newsletter;
       }
     }
     if (publicNewsletter && !foundNewsletter) throw Error('The production site does not contain a public newsletter signup form.');
+    if (publicContact && !foundContact) throw Error('The production site does not contain a public contact form.');
     const draft = join(output, 'wrangler.' + run + '.json');
     try {
       writeFileSync(draft, JSON.stringify(config, null, 2) + '\n', {flag: 'wx'});
