@@ -27,6 +27,7 @@ it('packages only the informational site and Access-protected editor', () => {
   expect(config.name).toBe(project.name + '-production');
   expect(config.main).toBe('run-test/worker/cms.ts');
   expect(config.routes).toEqual([{pattern: 'example.org', custom_domain: true}]);
+  expect(config.observability).toEqual({logs:{enabled:true,invocation_logs:false,persist:true}});
   expect(config.assets).toMatchObject({
     directory: 'run-test/apps/site/dist', run_worker_first: ['/cms', '/cms/*'],
   });
@@ -49,6 +50,7 @@ it('can build a public newsletter protected by Turnstile while the public contac
   const config = createPublicNewsletterConfig(input, project, 'run-test');
   expect(config.vars).toMatchObject({ SENDING_ENABLED: 'true', MARKETING_ENABLED: 'false' });
   expect(config.main).toBe('run-test/worker/index.ts');
+  expect(config.observability).toEqual({logs:{enabled:true,invocation_logs:false,persist:true}});
   const publicProject = parseProductionTarget(input, project).project;
   expect(formProtection(publicProject, false, 'newsletter')).toEqual({mode:'turnstile', siteKey:input.infrastructure.turnstileSiteKey});
   expect(formProtection(publicProject)).toEqual({mode:'unavailable', siteKey:''});

@@ -29,10 +29,10 @@ export function createInformationalConfig(input, source, runDirectory) {
   }
   assertAccess(infrastructure);
   const base = createWorkerConfig(project, {siteUrl: '', workerUrl: '', tinaUrl: ''}, target);
-  const {name, account_id, compatibility_date, compatibility_flags, workers_dev, preview_urls, routes} = base;
+  const {name, account_id, compatibility_date, compatibility_flags, workers_dev, preview_urls, routes, observability} = base;
   const {ENVIRONMENT, ACCESS_ISSUER, ACCESS_AUDIENCE, ADMIN_EMAILS, EDITOR_EMAILS} = base.vars;
   return {
-    name, account_id, compatibility_date, compatibility_flags, workers_dev, preview_urls, routes,
+    name, account_id, compatibility_date, compatibility_flags, workers_dev, preview_urls, routes, observability,
     main: runDirectory + '/worker/cms.ts',
     assets: {
       ...base.assets,

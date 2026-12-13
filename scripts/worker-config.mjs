@@ -14,6 +14,7 @@ if(identity){
  if(identity.application!==p.name||p.environment!=='production')throw Error('Production Worker identity does not match its project');
  config.account_id=identity.accountId;
  config.routes=[{pattern:new URL(p.siteUrl).hostname,custom_domain:true}];
+ config.observability={logs:{enabled:true,invocation_logs:false,persist:true}};
  config.vars.LOCAL_SITE_URL='';config.vars.LOCAL_WORKER_URL='';config.vars.LOCAL_ORIGINS='[]';
 }
 return config;

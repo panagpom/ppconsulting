@@ -9,6 +9,7 @@ export function createInformationalConfig(
   main: string;
   routes: Array<{pattern: string; custom_domain: boolean}>;
   assets: {directory: string; run_worker_first: string[]};
+  observability: {logs: {enabled: boolean; invocation_logs: boolean; persist: boolean}};
 };
 
 export function createCommissioningConfig(
