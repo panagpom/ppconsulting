@@ -11,7 +11,9 @@
     "adminEmails": ["panagpom@gmail.com"],
     "editorEmails": [],
     "publicFormsEnabled": false,
-    "newsletterCommissioning": true,
+    "publicNewsletterEnabled": true,
+    "newsletterCommissioning": false,
+    "newsletterRetentionEnabled": true,
     "sendingEnabled": true,
     "marketingEnabled": false,
     "sesRegion": "eu-north-1",
@@ -21,8 +23,8 @@
     "sesConfigurationSet": "ppconsulting-newsletter",
     "snsTopicArn": "arn:aws:sns:eu-north-1:218733195064:ppconsulting-newsletter-feedback",
     "runtimeBudget": {
-      "dailyDispatchLimit": 5,
-      "transactionalReserve": 5
+      "dailyDispatchLimit": 25,
+      "transactionalReserve": 25
     },
     "providerAnalytics": {
       "enabled": false,

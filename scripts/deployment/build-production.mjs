@@ -106,15 +106,17 @@ async function buildProduction(root, sourceEnv, mode) {
   await withConfigureLock(root, async () => {
     const snapshot = snapshotReleaseInputs(root);
     const hostedNewsletter = mode !== 'production';
-    const publicNewsletter = mode === 'newsletter-production';
     const targetFile = hostedNewsletter ? commissioningTarget : informationalTarget;
     const input = JSON.parse(hostedNewsletter ? regularBytes(resolve(root), targetFile) : snapshot.files.get(targetFile).bytes);
+    const publicNewsletter = mode === 'newsletter-production'
+      || (mode === 'connected-newsletter' && input.infrastructure?.publicNewsletterEnabled === true);
     const source = parseProject(JSON.parse(snapshot.files.get('project.json').bytes));
     const target = parseProductionTarget(input, source);
     const run = 'run-' + randomUUID();
     const createConfig = publicNewsletter ? createPublicNewsletterConfig : hostedNewsletter ? createCommissioningConfig : createInformationalConfig;
     const config = createConfig(input, source, run);
-    const outputPath = '.generated/' + mode;
+    // Keep the output path used by the Git-connected Worker across both rollout modes.
+    const outputPath = '.generated/' + (mode === 'connected-newsletter' ? 'newsletter-commissioning' : mode);
     const output = join(root, outputPath);
     mkdirSync(output, {recursive: true});
     const stat = lstatSync(output);
@@ -187,14 +189,15 @@ async function buildProduction(root, sourceEnv, mode) {
     } finally {
       if (lstatSync(draft, {throwIfNoEntry: false})) unlinkSync(draft);
     }
-    console.log(`Production package verified at ${outputPath}/wrangler.json`);
+    const releaseMode = publicNewsletter ? 'Public newsletter' : hostedNewsletter ? 'Restricted newsletter' : 'Informational';
+    console.log(`${releaseMode} package verified at ${outputPath}/wrangler.json`);
   });
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   try {
     const flags = process.argv.slice(2);
-    if (flags.length > 1 || (flags.length && !['--newsletter-commissioning', '--newsletter-production'].includes(flags[0]))) {
+    if (flags.length > 1 || (flags.length && !['--newsletter-commissioning', '--newsletter-production', '--connected-newsletter'].includes(flags[0]))) {
       throw Error('Unsupported production build option.');
     }
     await buildProduction(fileURLToPath(new URL('../../', import.meta.url)), process.env, flags[0]?.slice(2) ?? 'production');

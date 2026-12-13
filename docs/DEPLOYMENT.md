@@ -38,9 +38,11 @@ with forms, database changes or delivery.
 
 ### Prepare the restricted newsletter test
 
-The separate `pnpm build:newsletter-commissioning` command reads the non-secret
+The connected `pnpm build:newsletter-commissioning` command reads the non-secret
 `deployment.production.json` target and prepares the hosted CMS and newsletter
-Worker under `.generated/newsletter-commissioning/`. The Git-connected
+Worker under `.generated/newsletter-commissioning/`. Despite its historical name,
+it also builds the public newsletter when `publicNewsletterEnabled` is explicitly
+true, and applies the public build checks in that case. The separate
 `build:production` command still produces the informational Worker. The
 commissioning package requires the same Tina build inputs as the informational
 build.
@@ -66,9 +68,10 @@ otherwise a subsequent push will publish the informational Worker again.
 
 ### Build the public newsletter
 
-After the production readiness checks, the hosted public newsletter uses
-`pnpm run build:newsletter-production` and
-`pnpm exec wrangler deploy --config .generated/newsletter-production/wrangler.json`.
+The connected Worker can keep its existing build and deploy commands when opening
+the public newsletter. For a build that specifically requires the public target,
+use `pnpm run build:newsletter-production` and use the matching
+`.generated/newsletter-production/wrangler.json` for deployment.
 Keep `publicFormsEnabled` false to leave the contact form closed and set
 `publicNewsletterEnabled` true to expose the Turnstile-protected newsletter form.
 The public build requires `newsletterCommissioning` false, `sendingEnabled` true,

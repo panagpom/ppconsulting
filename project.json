@@ -128,8 +128,8 @@
     "marketingEnabled": false,
     "sendIntervalMs": 1000
   },
-  "legalReviewed": false,
-  "contentReviewed": false,
+  "legalReviewed": true,
+  "contentReviewed": true,
   "interests": [
     {
       "id": "updates",

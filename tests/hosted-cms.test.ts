@@ -44,13 +44,8 @@ it('packages only the informational site and Access-protected editor', () => {
 
 it('can build a public newsletter protected by Turnstile while the public contact form stays disabled', () => {
   const project = parseProject(JSON.parse(readFileSync('project.json', 'utf8')));
-  const target = JSON.parse(readFileSync('deployment.production.json', 'utf8'));
-  const input = {...target, infrastructure: {
-    ...target.infrastructure, newsletterCommissioning: false, publicFormsEnabled: false,
-    publicNewsletterEnabled: true, newsletterRetentionEnabled: true, sendingEnabled: true, marketingEnabled: false,
-  }};
-  const reviewedProject = {...project, contentReviewed:true, legalReviewed:true};
-  const config = createPublicNewsletterConfig(input, reviewedProject, 'run-test');
+  const input = JSON.parse(readFileSync('deployment.production.json', 'utf8'));
+  const config = createPublicNewsletterConfig(input, project, 'run-test');
   expect(config.vars).toMatchObject({ SENDING_ENABLED: 'true', MARKETING_ENABLED: 'false' });
   expect(config.main).toBe('run-test/worker/index.ts');
   const publicProject = parseProductionTarget(input, project).project;
@@ -58,7 +53,9 @@ it('can build a public newsletter protected by Turnstile while the public contac
   expect(formProtection(publicProject)).toEqual({mode:'unavailable', siteKey:''});
   expect(formProtection(publicProject, true, 'newsletter').mode).toBe('unavailable');
   expect(() => createPublicNewsletterConfig(input, {...project, legalReviewed:false}, 'run-test')).toThrow(/legal wording/i);
-  expect(() => createPublicNewsletterConfig(target, project, 'run-test')).toThrow(/public newsletter/i);
+  expect(() => createPublicNewsletterConfig({
+    ...input, infrastructure: {...input.infrastructure, newsletterRetentionEnabled:false},
+  }, project, 'run-test')).toThrow(/public newsletter/i);
   expect(() => createCommissioningConfig(input, project, 'run-test')).toThrow(/commissioning/i);
 });
 
@@ -90,7 +87,11 @@ it('only serves the hosted editor to authorized requests and replaces its inheri
 
 it('keeps newsletter commissioning separate from the informational Worker', () => {
   const project = parseProject(JSON.parse(readFileSync('project.json', 'utf8')));
-  const target = JSON.parse(readFileSync('deployment.production.json', 'utf8'));
+  const production = JSON.parse(readFileSync('deployment.production.json', 'utf8'));
+  const target = {...production, infrastructure: {
+    ...production.infrastructure, newsletterCommissioning:true, publicNewsletterEnabled:false,
+    newsletterRetentionEnabled:false, runtimeBudget:{dailyDispatchLimit:5,transactionalReserve:5},
+  }};
   const config = createCommissioningConfig(target, project, 'run-test');
   expect(config.main).toBe('run-test/worker/index.ts');
   expect(config.vars.ALLOWED_RECIPIENTS).toBe('panagpom@gmail.com');
