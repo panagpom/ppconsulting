@@ -60,6 +60,8 @@
   "apps/site/src/pages/[locale]/[...path].astro",
   "apps/site/src/pages/[locale]/feed.xml.ts",
   "apps/site/src/pages/index.astro",
+  "apps/site/src/pages/robots.txt.ts",
+  "apps/site/src/pages/sitemap.xml.ts",
   "apps/site/src/scripts/accessibility/controller.ts",
   "apps/site/src/scripts/accessibility/messages.ts",
   "apps/site/src/scripts/design-preview.ts",
