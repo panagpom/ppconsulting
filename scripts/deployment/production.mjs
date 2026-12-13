@@ -5,6 +5,11 @@ const targetSchema=z.strictObject({
  format:z.literal(1),application:z.string().regex(/^[a-z0-9-]{1,40}$/),target:z.literal('production'),
  accountId:z.string().regex(/^[a-f0-9]{32}$/),siteUrl:z.string(),
  infrastructure:z.record(z.string(),z.unknown()).default({}),
+ status:z.strictObject({
+  github:z.strictObject({repository:z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9_.-]+$/).refine(value=>!['.','..'].includes(value.split('/')[1])),branch:z.string().regex(/^[\w][\w./-]{0,127}$/).refine(value=>!value.includes('..')&&!value.includes('//')&&!value.endsWith('/'))}).optional(),
+  aws:z.strictObject({accountId:z.string().regex(/^\d{12}$/)}).optional(),
+  tina:z.strictObject({clientId:z.uuid(),branch:z.string().regex(/^[\w][\w./-]{0,127}$/).refine(value=>!value.includes('..')&&!value.includes('//')&&!value.endsWith('/'))}).optional(),
+ }).optional(),
 });
 export function parseProductionTarget(raw,source){
  const target=targetSchema.parse(raw);
@@ -13,7 +18,7 @@ export function parseProductionTarget(raw,source){
  const project=parseProject({...source,environment:'production',siteUrl:target.siteUrl,infrastructure:target.infrastructure});
  const url=new URL(project.siteUrl);
  if(url.port||isIP(url.hostname.replace(/^\[|\]$/g,''))||!url.hostname.includes('.'))throw Error('Production custom domain must be a DNS hostname without a nonstandard port');
- return {application:target.application,accountId:target.accountId,project};
+ return {application:target.application,accountId:target.accountId,project,...(target.status?{status:target.status}:{})};
 }
 const placeholder=value=>/^([0-9a-f])\1+$/.test(value.replaceAll('-',''));
 export function productionIssues(target){

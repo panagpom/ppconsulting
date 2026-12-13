@@ -116,6 +116,14 @@ The command requires an explicit target and file. It validates the current conte
 
 The legacy pnpm deploy:check checks canonical project.json and remains blocked. Do not change canonical environment just to make it pass. Neither command has an override that grants release approval.
 
+## Inspect an existing or incomplete setup
+
+Run `pnpm deploy:status` from the application root. The command checks the production target, local Git checkout, public DNS and HTTPS, the pinned GitHub branch and its Cloudflare build, and the visible forms and CMS route. The JSON form is `pnpm --silent deploy:status -- --json`. Use `-- --local` for offline checks or `-- --config FILE` for another explicitly selected production target. Optional non-secret `status` metadata pins the GitHub repository and branch, AWS account ID, and Tina project ID and branch.
+
+With `-- --hosted`, use a user-owned `CLOUDFLARE_API_TOKEN` restricted to the selected account with read access to the Worker settings, domains and Builds, the AWS CLI with an authorized read profile for the pinned SES account, and a read-only `TINA_TOKEN` if available. A `GH_TOKEN` or `GITHUB_TOKEN` may be used for private GitHub reads in hosted mode. The report never copies provider credentials or raw response payloads. Hosted mode can be partial. A separate `-- --hosted --d1-metadata` opt-in uses D1 Read access to fixed migration-ledger queries only after remote SQL is authorized. The command never applies migrations or initializes the ledger. [Cloudflare Builds token guidance](https://developers.cloudflare.com/workers/ci-cd/builds/api-reference/#create-an-api-token)
+
+The report distinguishes successful builds from live Worker versions and treats unobservable evidence as unverified. For signed CMS access, a live Turnstile challenge, actual email delivery and recovery, use the dedicated checks below and the existing commissioning workflow.
+
 ## Per-application setup still needed
 
 1. Provision the application's production Worker identity, D1, Queue/DLQ, and optional Workflow; record the real IDs and final domain. Nothing is provisioned by preparation.

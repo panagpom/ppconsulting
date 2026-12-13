@@ -4,6 +4,11 @@
   "target": "production",
   "accountId": "1264ab4626cc05b7aed13021a01222e4",
   "siteUrl": "https://ppconsulting.cc",
+  "status": {
+    "github": {"repository": "panagpom/ppconsulting", "branch": "main"},
+    "aws": {"accountId": "218733195064"},
+    "tina": {"clientId": "e930116d-e42a-4c93-9c52-181a04a93ff3", "branch": "main"}
+  },
   "infrastructure": {
     "databaseId": "fc5386b3-b4d2-4d2a-8319-98a19e180296",
     "accessIssuer": "https://raspy-breeze-6d28.cloudflareaccess.com",
