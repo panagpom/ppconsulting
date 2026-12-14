@@ -11,8 +11,8 @@ import SectionImage from '../components/ui/SectionImage.astro';
 import {resolveSectionMedia} from '../lib/section-media';
 import Cta from './sections/Cta.astro';
 import type {LocalizedArticle,LocalizedContent,LocalizedOffering,LocalizedPerson} from '../../../../packages/content/types';
-interface Props {context?:RenderContext;record:LocalizedArticle|LocalizedOffering|LocalizedPerson;content:LocalizedContent}
-const {record,content,context=defaultContext}=Astro.props;
+interface Props {context?:RenderContext;record:LocalizedArticle|LocalizedOffering|LocalizedPerson;content:LocalizedContent;visualPreview?:boolean}
+const {record,content,context=defaultContext,visualPreview=false}=Astro.props;
 const {locale}=content;
 const el=locale==='el';
 const offering='audience' in record?record:undefined;
@@ -60,15 +60,16 @@ const media=article?.image?await resolveSectionMedia(article.image,{pageId:artic
       {articlesPage&&<a class="article-back" href={context.link(articlesPage.path,locale)}>
         <span aria-hidden="true">←</span> {el?'Όλα τα άρθρα':'All articles'}
       </a>}
-      {('role' in record||article?.category||record.publishAt)&&<p class="interior-detail-meta">
-        {'role' in record?<span>{record.role}</span>:article?.category&&<span>{article.category}</span>}
-        {record.publishAt&&<time datetime={record.publishAt}>{new Date(record.publishAt).toLocaleDateString(content.locale,{dateStyle:'long',timeZone:'UTC'})}</time>}
+      {(visualPreview||'role' in record||article?.category||record.publishAt)&&<p class="interior-detail-meta">
+        {'role' in record?<span>{record.role}</span>:(visualPreview||article?.category)&&<span>{article?.category}</span>}
+        {(visualPreview||record.publishAt)&&<time datetime={record.publishAt||undefined}>{record.publishAt&&new Date(record.publishAt).toLocaleDateString(content.locale,{dateStyle:'long',timeZone:'UTC'})}</time>}
       </p>}
       <Heading text={record.title} level="h1" accentLastLine variant="display"/>
       <Description context={context} text={record.description} locale={content.locale}/>
     </div>
   </div>
   <div class="wrap interior-detail-body">
+    {visualPreview&&<div class="interior-detail-photo" hidden><figure class="section-image"><div class="image-frame frame-landscape"><img alt=""/></div></figure></div>}
     {media&&article?.image&&<div class:list={['interior-detail-photo', article.imagePosition==='right center'&&'image-position-right',article.imagePosition==='left center'&&'image-position-left']}>
       <SectionImage context={context} media={media} layout="room-detail" alt={article.imageAlt??''} crop={article.image.crop} ratio="landscape" locale={content.locale}/>
     </div>}

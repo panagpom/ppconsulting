@@ -1,4 +1,4 @@
-import {createElement as h, lazy, Suspense, useEffect, useState} from 'react';
+import {createElement as h, lazy, Suspense, useEffect, useMemo, useState} from 'react';
 import {RegisteredFields, useValues} from './composition';
 
 type Field = {name: string; label?: string | boolean; fields?: Field[]; component?: unknown};
@@ -21,17 +21,19 @@ function disclosure(title: string, content: ReturnType<typeof h>) {
 }
 
 export function ArticleSchedule(props: GroupProps) {
+  const fields = useMemo(() => [nativeField(props, 'publishAt', 'date')], [props.tinaForm, props.field.name]);
   return disclosure('Schedule publication (optional)', h(RegisteredFields, {
     tinaForm: props.tinaForm,
-    fields: [nativeField(props, 'publishAt', 'date')],
+    fields,
   }));
 }
 
 function imageField(props: GroupProps, component: string) {
   const values = useValues(props.tinaForm);
   const name = props.field.name.split('.').at(-1)!;
+  const fields = useMemo(() => [nativeField(props, name, component)], [props.tinaForm, props.field.name, component]);
   return values.image?.src ? h(RegisteredFields, {
-    tinaForm: props.tinaForm, fields: [nativeField(props, name, component)],
+    tinaForm: props.tinaForm, fields,
   }) : null;
 }
 
@@ -90,14 +92,14 @@ function ArticleRelation(props: React.ComponentProps<typeof RelationSelect>) {
 
 export function ArticleAdvanced(props: GroupProps) {
   const [open, setOpen] = useState(false);
-  const fields = [
+  const fields = useMemo(() => [
     nativeField(props, 'seoDescription', 'text'),
     nativeField(props, 'updatedAt', 'date'),
     ...(!props.field.name.includes('.') ? [
       nativeField(props, 'authorId', ArticleRelation),
       nativeField(props, 'offeringId', ArticleRelation),
     ] : []),
-  ];
+  ], [props.tinaForm, props.field.name]);
   return h('details', {className: 'mb-5 rounded border p-3', onToggle: (event: React.SyntheticEvent<HTMLDetailsElement>) => setOpen(event.currentTarget.open)},
     h('summary', {className: 'cursor-pointer font-medium'}, 'Advanced (optional)'),
     open && h(RegisteredFields, {tinaForm: props.tinaForm, fields}),

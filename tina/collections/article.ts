@@ -3,6 +3,7 @@ import type { ProjectConfig } from '../../packages/config/project.mjs';
 import { text, object, prose } from '../fields/common';
 import { correctionFields } from '../fields/composition';
 import { ArticleAdvanced, ArticleAlt, ArticleCrop, ArticleFraming, ArticleSchedule } from '../fields/article-controls';
+import { ArticlePreviewCategory, ArticlePreviewImage, ArticlePreviewRichField, ArticleVisualEditor } from '../fields/article-visual-editor';
 import { nativeRichText } from '../fields/rich-text';
 import { withTranslations } from '../i18n';
 import { collection } from './common';
@@ -48,8 +49,20 @@ const articleCollection = (project: ProjectConfig) => collection(
 
 export function article(project: ProjectConfig) {
   const config = articleCollection(project);
+  if (!config.fields) throw Error('Article collection requires fields');
+  const visualFields: Partial<Record<string, typeof ArticleVisualEditor>> = {
+    title: ArticleVisualEditor,
+    description: ArticlePreviewRichField,
+    body: ArticlePreviewRichField,
+    image: ArticlePreviewImage,
+    category: ArticlePreviewCategory,
+  };
   return {
     ...config,
+    fields: config.fields.map(field => {
+      const component = visualFields[field.name];
+      return component ? {...field, ui:{...field.ui, component}} as TinaField : field;
+    }),
     ui: {
       ...config.ui,
       defaultItem: () => ({status:'draft', description:nativeRichText(), body:nativeRichText()}),

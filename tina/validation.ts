@@ -35,7 +35,7 @@ const schemas = {
   article: articleSchema,
   campaign: campaignSchema,
 };
-function markdown(value: unknown, inline: boolean): string {
+export function markdown(value: unknown, inline: boolean): string {
   if (typeof value === 'string') return value;
   function visit(node: any, depth = 0): void {
     if (!node || typeof node !== 'object' || depth > 40)

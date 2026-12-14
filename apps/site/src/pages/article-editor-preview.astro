@@ -1,0 +1,16 @@
+---
+import Layout from '../layouts/Layout.astro';
+import EditorialDetail from '../templates/EditorialDetail.astro';
+import {contents, project} from '../lib/content';
+import type {LocalizedArticle} from '../../../../packages/content/types';
+
+const content = contents.find(entry => entry.locale === project.locale)!;
+const path = '/article-editor-preview';
+const record: LocalizedArticle = {
+  contentId: 'article_preview', slug: 'article-preview', path, alternates: [],
+  status: 'draft', publishAt: '', category: '', title: '', description: '', body: '', seoDescription: '',
+};
+---
+<Layout {content} {path} title="Προεπισκόπηση άρθρου" description="" alternates={[]} noindex>
+  <EditorialDetail {record} {content} visualPreview />
+</Layout>
