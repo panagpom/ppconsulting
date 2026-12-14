@@ -1012,7 +1012,7 @@ html[data-theme='advisory'] .page-header h1 {
   margin: 0;
   min-width: 0;
 }
-.ds-card--row > p:not(.eyebrow) {
+.ds-card--row > .description {
   grid-column: 3;
   grid-row: 1;
   font-size: var(--type-body);
@@ -1120,8 +1120,8 @@ html[data-theme='advisory'] .page-header h1 {
     grid-column: 2;
     grid-row: 1;
   }
-  .ds-card--row > p:not(.eyebrow) {
-    grid-column: 2;
+  .ds-card--row > .description {
+    grid-column: 2 / -1;
     grid-row: 2;
   }
   .ds-card--row .ds-card-arrow {
