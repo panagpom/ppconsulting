@@ -193,6 +193,7 @@
   "packages/content/section-registry.mjs",
   "packages/content/types.ts",
   "packages/contracts/index.ts",
+  "packages/contracts/newsletter-preference.ts",
   "packages/design-system/contact-icons.d.mts",
   "packages/design-system/contact-icons.mjs",
   "packages/design-system/design-options.d.mts",

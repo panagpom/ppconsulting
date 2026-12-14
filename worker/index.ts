@@ -11,9 +11,10 @@ import { localizedAsset } from './assets';
 import project from '../project.json';
 import { ZodError } from 'zod';
 import { escapeHtml, inquirySchema, signupSchema, subscriberTypes } from '../packages/contracts';
+import { newsletterPreferenceCookie, readNewsletterPreference } from '../packages/contracts/newsletter-preference';
 import { jobStatement, now, rateLimit } from './db';
 import { HttpError, admin, editor, body, readRequestText, isLocal, ipKey, requireOrigin, verifyTurnstile } from './security';
-import { subscribe, subscriptionStatements, recordSubscription, confirm, unsubscribe } from './newsletter';
+import { subscribe, subscriptionStatements, recordSubscription, confirm, unsubscribe, newsletterPromptStatus, newsletterPromptCookie, newsletterPromptStatusPath } from './newsletter';
 import { deliver, drainLocal } from './delivery';
 import { createCampaign, campaignAction, fanOut } from './campaigns';
 import { sesWebhook } from './webhook';
@@ -196,9 +197,26 @@ const handlers = {
       }
       if (path.startsWith('/newsletter/') || path.startsWith('/api/newsletter/')) {
         if (env.PROFILE === 'enquiries') throw new HttpError(404, 'Not found.');
+        const promptPreferencesEnabled = project.modules.visitorPreferences && newsletterSignupEnabled && settings.newsletterPrompt?.enabled && settings.newsletterPrompt.modalEnabled && settings.newsletterPrompt.autoOpen;
+        const promptPreference = readNewsletterPreference(request.headers.get('Cookie') ?? '');
+        if (path === newsletterPromptStatusPath && request.method === 'POST') {
+          requireOrigin(request, env);
+          const response = json({active:false});
+          response.headers.set('Set-Cookie', await newsletterPromptCookie(env, request));
+          return response;
+        }
+        if (path === newsletterPromptStatusPath && request.method === 'GET') {
+          if (!newsletterSignupEnabled) throw new HttpError(404, 'Not found.');
+          if (request.headers.get('Sec-Fetch-Site') === 'cross-site') throw new HttpError(403, 'Request origin is not allowed.');
+          if (!promptPreferencesEnabled || promptPreference !== 'allow') return json({active:false});
+          const {active, cookie} = await newsletterPromptStatus(env, request);
+          const response = json({active});
+          if (cookie) response.headers.set('Set-Cookie', cookie);
+          return response;
+        }
         const home = isLocal(request, env) ? new URL('/el', env.LOCAL_SITE_URL).href : '/el';
         if (request.method === 'GET' && path === '/newsletter/confirm')
-          return tokenPage('confirm', url.searchParams.get('token') || '', home);
+          return tokenPage('confirm', url.searchParams.get('token') || '', home, promptPreferencesEnabled && promptPreference !== 'allow');
         if (
           request.method === 'GET' &&
           (path === '/newsletter/unsubscribe' || path === '/api/newsletter/unsubscribe')
@@ -213,8 +231,9 @@ const handlers = {
           const raw = request.body ? await readRequestText(request,4096) : '';
           const fields = new URLSearchParams(raw);
           const token = url.searchParams.get('token') || fields.get('token') || '';
+          let confirmed: Awaited<ReturnType<typeof confirm>>;
           try {
-            if (kind === 'confirm') await confirm(env, token);
+            if (kind === 'confirm') confirmed = await confirm(env, token);
             else await unsubscribe(env, token);
           } catch (error) {
             if (error instanceof HttpError && error.status === 400) return newsletterLinkError(kind, home);
@@ -222,9 +241,18 @@ const handlers = {
             return newsletterPage('Η ενέργεια δεν ολοκληρώθηκε', '<p>Δοκιμάστε ξανά σε λίγο από τον σύνδεσμο του email σας.</p>', home, 500);
           }
           if (isLocal(request, env)) ctx.waitUntil(drainLocal(env));
-          return kind === 'confirm'
+          const response = kind === 'confirm'
             ? newsletterPage('Η εγγραφή σας επιβεβαιώθηκε', '<p>Ευχαριστούμε. Θα λαμβάνετε τις ενημερώσεις της PPConsulting στο email σας.</p>', home)
             : newsletterPage('Η εγγραφή σας καταργήθηκε', '<p>Η διεύθυνσή σας δεν θα λαμβάνει πλέον το newsletter της PPConsulting.</p>', home);
+          const remember = fields.get('remember_newsletter') === '1';
+          if (confirmed && promptPreferencesEnabled && (promptPreference === 'allow' || remember)) {
+            try {
+              response.headers.append('Set-Cookie', await newsletterPromptCookie(env, request, confirmed));
+              if (remember) response.headers.append('Set-Cookie', newsletterPreferenceCookie('allow', !isLocal(request, env)));
+            }
+            catch { console.warn(JSON.stringify({requestId,error:'newsletter_prompt_cookie_failed'})); }
+          }
+          return response;
         }
         if (path === '/api/newsletter/subscribe' && request.method === 'POST') {
           if (!newsletterSignupEnabled) throw new HttpError(404, 'Not found.');

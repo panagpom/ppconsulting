@@ -42,7 +42,7 @@ const contactHref=content.pages.find(page=>page._template==='contact')?.path??`/
 <a class="skip" href="#main">{el?'Μετάβαση στο περιεχόμενο':'Skip to content'}</a>
 <SiteHeader content={content} context={context} alternates={alternates} path={path}/>
 <main id="main" class:list={[!preview&&currentPage?._template!=='home'&&'light-interior']}><slot/></main>
-<footer class="site-footer wrap" data-visitor-experience={experience?.canSubmit?true:undefined} data-protection-mode={experience?.protection.mode} data-project={experience?project.name:undefined} data-interest={experience?.interest} data-delay-seconds={experience?.delaySeconds} data-dismiss-days={experience?.dismissDays} data-accepted-days={experience?.acceptedDays} data-auto-eligible={experience?String(experience.autoEligible):undefined}>
+<footer class="site-footer wrap" data-visitor-experience={experience?.canSubmit?true:undefined} data-protection-mode={experience?.protection.mode} data-project={experience?project.name:undefined} data-interest={experience?.interest} data-delay-seconds={experience?.delaySeconds} data-dismiss-days={experience?.dismissDays} data-accepted-days={experience?.acceptedDays} data-auto-eligible={experience?String(experience.autoEligible):undefined} data-essential-prompt={experience?.autoEligible&&currentPage?._template==='home'?true:undefined}>
   <div class="footer-brand">
     <a class="brand" href={href(content.pages.find(p=>p._template==='home')?.path)}><BrandLogo brand={settings.brand}>{settings.brand.name}</BrandLogo></a>
     <div class="footer-identity">

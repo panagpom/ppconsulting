@@ -16,6 +16,8 @@ it.skipIf(!base)('completes the Greek newsletter flow on desktop and mobile usin
       await page.clock.install({ time: start });
       await page.clock.pauseAt(new Date(start.getTime() + 1000));
       await page.goto(`${base}/el`);
+      await page.bringToFront();
+      await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe('visible');
       // Require the worker's local-only capture route before submitting a synthetic address.
       const inbox = await page.request.get(`${base}/api/local/emails`);
       expect(inbox.ok()).toBe(true);
@@ -29,17 +31,17 @@ it.skipIf(!base)('completes the Greek newsletter flow on desktop and mobile usin
       await browserExpect(emailField).toBeVisible();
       const preview = footer.getByRole('button', {name:'Προεπισκόπηση modal newsletter'});
       await browserExpect(preview).toBeVisible();
+      const consent = page.locator('[data-newsletter-consent-banner]');
+      await browserExpect(consent).toBeVisible();
+      await browserExpect(consent.getByRole('button')).toHaveCount(2);
       await page.clock.fastForward(25000);
       await browserExpect(automatic).toBeHidden();
-      if (width === 390) {
-        await page.evaluate(() => window.scrollBy(0, 300));
-        await page.clock.runFor(250);
-      } else {
-        await page.mouse.move(20, 200);
-      }
+      expect(await page.evaluate(() => localStorage.getItem('starter:ppconsulting:visitor:v1'))).toBeNull();
+      await consent.getByRole('button', {name:'Αποδοχή όλων'}).click();
+      await browserExpect(consent).toBeHidden();
       await page.clock.fastForward(2500);
       await browserExpect(automatic).toBeHidden();
-      await page.clock.fastForward(500);
+      await page.clock.fastForward(750);
       const heading = automatic.getByRole('heading');
       await browserExpect(heading).toBeFocused();
       await browserExpect(heading).toHaveCSS('outline-style', 'none');
@@ -131,13 +133,93 @@ it.skipIf(!base)('completes the Greek newsletter flow on desktop and mobile usin
       expect(await emailPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await emailPage.close();
 
+      const noConsent = await browser.newPage({viewport:{width,height:800}});
+      await noConsent.goto(`${base}/el`);
+      await noConsent.locator('[data-newsletter-consent-banner]').getByRole('button',{name:'Μόνο απαραίτητα'}).click();
+      await noConsent.reload();
+      await browserExpect(noConsent.locator('#newsletter-footer-email')).toBeVisible();
+      await browserExpect(noConsent.locator('[data-newsletter-consent-banner]')).toBeHidden();
+      expect(await noConsent.evaluate(() => localStorage.getItem('starter:ppconsulting:visitor:v1'))).toBeNull();
+
+      await noConsent.bringToFront();
+      await noConsent.clock.install();
+      const essentialModal = noConsent.locator('[data-newsletter-dialog]');
+      let statusLookups = 0;
+      noConsent.on('request', request => {
+        if (request.method()==='GET' && request.url().endsWith('/api/newsletter/prompt-status')) statusLookups++;
+      });
+      await noConsent.goto(`${base}/el/offerings`);
+      await browserExpect(noConsent.locator('#newsletter-footer-email')).toBeVisible();
+      await noConsent.keyboard.press('Shift');
+      await noConsent.clock.fastForward(3500);
+      await browserExpect(essentialModal).toBeHidden();
+      await noConsent.goto(`${base}/el`);
+      await browserExpect(noConsent.locator('#newsletter-footer-email')).toBeVisible();
+      await noConsent.clock.fastForward(5000);
+      await browserExpect(essentialModal).toBeHidden();
+      await noConsent.keyboard.press('Shift');
+      await noConsent.clock.fastForward(2500);
+      await browserExpect(essentialModal).toBeHidden();
+      await noConsent.clock.fastForward(750);
+      await browserExpect(essentialModal).toBeVisible();
+      await noConsent.keyboard.press('Escape');
+      await noConsent.keyboard.press('Shift');
+      await noConsent.clock.fastForward(6000);
+      await browserExpect(essentialModal).toBeHidden();
+      expect(statusLookups).toBe(0);
+      expect(await noConsent.evaluate(() => localStorage.getItem('starter:ppconsulting:visitor:v1'))).toBeNull();
+
+      await noConsent.goto(links[0].href);
+      await browserExpect(noConsent.getByRole('checkbox')).not.toBeChecked();
+      await noConsent.getByRole('button', {name:'Επιβεβαίωση εγγραφής'}).click();
+      await browserExpect(noConsent.getByRole('heading', {name:'Η εγγραφή σας επιβεβαιώθηκε'})).toBeVisible();
+      expect((await noConsent.context().cookies(`${base}/api/newsletter/prompt-status`)).some(value=>value.name==='newsletter_subscription')).toBe(false);
+      await noConsent.close();
+
       await page.goto(links[0].href);
       await page.getByRole('button', { name: 'Επιβεβαίωση εγγραφής' }).click();
       await browserExpect(page.getByRole('heading', { name: 'Η εγγραφή σας επιβεβαιώθηκε' })).toBeVisible();
+      const statusUrl = `${base}/api/newsletter/prompt-status`;
+      const cookie = (await page.context().cookies(statusUrl)).find(value => value.name === 'newsletter_subscription');
+      expect(cookie).toMatchObject({httpOnly:true, sameSite:'Strict', path:'/api/newsletter/prompt-status'});
+      const status = await page.request.get(statusUrl);
+      expect(status.headers()['cache-control']).toBe('no-store');
+      expect(await status.json()).toEqual({active:true});
+
+      await page.goto(`${base}/el`);
+      await page.evaluate(() => localStorage.removeItem('starter:ppconsulting:visitor:v1'));
+      await page.reload();
+      await page.bringToFront();
+      await browserExpect(preview).toBeVisible();
+      const checked = page.waitForResponse(response => response.url() === statusUrl);
+      await page.keyboard.press('Shift');
+      await page.clock.fastForward(3100);
+      expect(await (await checked).json()).toEqual({active:true});
+      await browserExpect(automatic).toBeHidden();
+      if(width===1440){
+        await footer.getByRole('button',{name:'Προτιμήσεις απορρήτου'}).click();
+        const revoked=page.waitForResponse(response=>response.url()===statusUrl&&response.request().method()==='POST');
+        await page.locator('[data-preferences-dialog]').getByRole('button',{name:'Μόνο απαραίτητα'}).click();
+        expect((await revoked).ok()).toBe(true);
+        expect((await page.context().cookies(statusUrl)).some(value=>value.name==='newsletter_subscription')).toBe(false);
+        await page.goto(links[0].href);
+        await page.getByRole('checkbox').check();
+        await page.getByRole('button',{name:'Επιβεβαίωση εγγραφής'}).click();
+        await browserExpect(page.getByRole('heading',{name:'Η εγγραφή σας επιβεβαιώθηκε'})).toBeVisible();
+        expect(await (await page.request.get(statusUrl)).json()).toEqual({active:true});
+      }
+
       await page.goto(links[1].href);
       await browserExpect(page.getByRole('heading', { name: 'Κατάργηση εγγραφής' })).toBeVisible();
       await page.getByRole('button', { name: 'Κατάργηση εγγραφής' }).click();
       await browserExpect(page.getByRole('heading', { name: 'Η εγγραφή σας καταργήθηκε' })).toBeVisible();
+      expect(await (await page.request.get(statusUrl)).json()).toEqual({active:false});
+      expect((await page.context().cookies(statusUrl)).some(value => value.name === 'newsletter_subscription')).toBe(false);
+      await page.goto(`${base}/el`);
+      await browserExpect(preview).toBeVisible();
+      await page.keyboard.press('Shift');
+      await page.clock.fastForward(3100);
+      await browserExpect(automatic).toBeVisible();
       await page.goto(links[0].href);
       await page.getByRole('button', { name: 'Επιβεβαίωση εγγραφής' }).click();
       await browserExpect(page.getByRole('heading', { name: 'Ο σύνδεσμος δεν είναι έγκυρος ή έχει λήξει' })).toBeVisible();

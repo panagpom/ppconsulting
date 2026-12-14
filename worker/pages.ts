@@ -41,14 +41,17 @@ export function newsletterLinkError(kind:NewsletterAction, home='/el') {
     : 'Χρησιμοποιήστε τον σύνδεσμο από το πιο πρόσφατο email μας ή επικοινωνήστε μαζί μας για να καταργήσετε την εγγραφή σας.';
   return newsletterPage('Ο σύνδεσμος δεν είναι έγκυρος ή έχει λήξει', `<p>${guidance}</p>`, home, 400);
 }
-export function tokenPage(kind: NewsletterAction, token: string, home='/el') {
+export function tokenPage(kind: NewsletterAction, token: string, home='/el', offerNewsletterPreference=false) {
   if (!token) return newsletterLinkError(kind,home);
   const title = kind === 'confirm' ? 'Επιβεβαίωση εγγραφής' : 'Κατάργηση εγγραφής';
   const description = kind === 'confirm'
     ? 'Επιβεβαιώστε ότι θέλετε να λαμβάνετε το newsletter της PPConsulting.'
     : 'Πατήστε το κουμπί για να σταματήσετε να λαμβάνετε το newsletter της PPConsulting.';
+  const preference = offerNewsletterPreference && kind === 'confirm'
+    ? '<label><input type="checkbox" name="remember_newsletter" value="1"> Επιτρέπω τις προαιρετικές ρυθμίσεις του newsletter, ώστε ο browser να θυμάται την επιλογή μου και να κρύβει την αυτόματη πρόσκληση όσο είμαι συνδρομητής.</label><p><a href="/el/privacy#privacy_details">Δείτε τι αποθηκεύεται και για πόσο.</a></p>'
+    : '';
   return newsletterPage(title,
-    `<p>${description}</p><form method="post" action="/api/newsletter/${kind}"><input type="hidden" name="token" value="${escapeHtml(token)}"><button>${title}</button></form>`,home);
+    `<p>${description}</p><form method="post" action="/api/newsletter/${kind}"><input type="hidden" name="token" value="${escapeHtml(token)}">${preference}<button>${title}</button></form>`,home);
 }
 export function adminPage(env: Env) {
   return html(

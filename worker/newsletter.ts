@@ -3,9 +3,42 @@ import project from '../project.json';
 import settings from '../content/settings/site.json';
 import type { Env } from './types';
 import { jobStatement, now, rateLimit } from './db';
-import { HttpError, newsletterAddressKey, readToken } from './security';
+import { HttpError, isLocal, newsletterAddressKey, readToken, scopedToken } from './security';
 import { newsletterCommissioning, newsletterRetentionEnabled } from './deployment';
 import { confirmationLifetime } from './newsletter-retention';
+
+type SubscriptionIdentity = {id: string; generation: number};
+const promptCookieName = 'newsletter_subscription';
+const promptCookiePurpose = 'newsletter-prompt';
+export const newsletterPromptStatusPath = '/api/newsletter/prompt-status';
+const promptCookieDays = 365;
+
+function activeSubscription(env: Env, {id, generation}: SubscriptionIdentity) {
+  return env.DB.prepare("SELECT 1 AS active FROM subscriber WHERE id=? AND generation=? AND status='active' AND confirmed_at IS NOT NULL")
+    .bind(id, generation).first<number>('active');
+}
+
+export async function newsletterPromptCookie(env: Env, request: Request, identity?: SubscriptionIdentity) {
+  const value = identity ? await scopedToken(env, identity.id, identity.generation, promptCookiePurpose, `${promptCookieDays}d`) : '';
+  const age = identity ? promptCookieDays * 86400 : 0;
+  return `${promptCookieName}=${value}; Path=${newsletterPromptStatusPath}; Max-Age=${age}; HttpOnly; SameSite=Strict${isLocal(request, env) ? '' : '; Secure'}`;
+}
+
+export async function newsletterPromptStatus(env: Env, request: Request) {
+  const prefix = `${promptCookieName}=`;
+  const value = request.headers.get('Cookie')?.split(';').map(part => part.trim()).find(part => part.startsWith(prefix))?.slice(prefix.length);
+  if (!value) return {active:false};
+
+  let identity: SubscriptionIdentity | undefined;
+  if (value.length <= 2048) {
+    try { identity = await readToken(env, value, promptCookiePurpose); }
+    catch (error) { if (!(error instanceof HttpError) || error.status !== 400) throw error; }
+  }
+  if (!identity || !await activeSubscription(env, identity)) {
+    return {active:false, cookie:await newsletterPromptCookie(env, request)};
+  }
+  return {active:true, cookie:await newsletterPromptCookie(env, request, identity)};
+}
 
 /** Statements must execute together, immediately in this order, in one D1 batch.
  * changes() gates token creation on this batch's subscriber insert/update; later
@@ -73,7 +106,8 @@ export async function confirm(env: Env, raw: string) {
     }>();
   if (!token || token.expires_at < now() || !['pending', 'active'].includes(token.status))
     throw new HttpError(400, 'This confirmation link has expired. Please sign up again.');
-  if (token.consumed_at) return;
+  const identity = {id: token.subscriber_id, generation: token.generation};
+  if (token.consumed_at) return token.status === 'active' ? identity : undefined;
   const timestamp = now();
   await env.DB.batch([
     env.DB.prepare(
@@ -114,6 +148,7 @@ export async function confirm(env: Env, raw: string) {
         ]
       : []),
   ]);
+  return await activeSubscription(env, identity) ? identity : undefined;
 }
 export async function unsubscribe(env: Env, token: string) {
   const { id, generation } = await readToken(env, token, 'unsubscribe');
