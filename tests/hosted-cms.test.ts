@@ -101,11 +101,16 @@ it('only serves the hosted editor to authorized requests and replaces its inheri
   const allowed = await cms.fetch(request,env);
   expect(await allowed.text()).toBe('editor');
   expect(allowed.headers.get('Content-Security-Policy')).toContain('https://*.tinajs.io');
+  const connectSources = allowed.headers.get('Content-Security-Policy')?.split(';')
+    .map(directive => directive.trim().split(/\s+/))
+    .find(([name]) => name === 'connect-src');
+  expect(connectSources).toContain('https://s3.us-east-1.amazonaws.com');
   expect(allowed.headers.get('Content-Security-Policy-Report-Only')).toBeNull();
   expect(allowed.headers.get('Cache-Control')).toBe('no-store');
 
   const publicRequest = new Request('https://ppconsulting.cc/el');
-  await cms.fetch(publicRequest,env);
+  const publicResponse = await cms.fetch(publicRequest,env);
+  expect(publicResponse.headers.get('Content-Security-Policy')).toBe("default-src 'self'");
   expect(editor).toHaveBeenCalledTimes(2);
   expect(fetchAsset).toHaveBeenLastCalledWith(publicRequest);
 });
