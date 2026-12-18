@@ -4,6 +4,30 @@ import advisory from '../packages/design-system/themes/advisory.json';
 
 const base = process.env.CMS_TEST_URL;
 
+it.skipIf(!base)('searches Greek article titles and body text through the local Tina index', async () => {
+  const browser = await chromium.launch({executablePath:process.env.CMS_TEST_CHROME});
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${base}/cms/index.html#/collections/article/~`);
+    await page.getByRole('button',{name:'Enter Edit Mode'}).click();
+    const search = page.getByPlaceholder('Search...',{exact:true});
+    const article = 'epidotisi-eos-75-gia-proslipsi-prosopikoy-meso-dypa';
+
+    for (const term of ['Επιδότηση', 'επιδοτηση', 'μοναδιαίου']) {
+      await search.fill(term);
+      const [response] = await Promise.all([
+        page.waitForResponse(item => new URL(item.url()).pathname === '/v2/searchIndex'),
+        search.press('Enter'),
+      ]);
+      expect(response.ok(), term).toBe(true);
+      expect(await response.text(), term).toContain(article);
+      await expect(page.getByRole('row',{name:new RegExp(article)})).toBeVisible();
+    }
+  } finally {
+    await browser.close();
+  }
+}, 45000);
+
 it.skipIf(!base)('opens the branded workspace and keeps native CMS routes and the public site intact', async () => {
   const browser = await chromium.launch({executablePath:process.env.CMS_TEST_CHROME});
   try {

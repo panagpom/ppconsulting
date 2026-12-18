@@ -317,6 +317,7 @@
   "tina/fields/section-media.tsx",
   "tina/i18n.ts",
   "tina/react-dom.d.ts",
+  "tina/search.ts",
   "tina/sections/index.ts",
   "tina/templates/pages.ts",
   "tina/validation.ts",

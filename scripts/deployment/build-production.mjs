@@ -100,6 +100,7 @@ function createHostedNewsletterConfig(target, runDirectory) {
 
 async function buildProduction(root, sourceEnv, mode) {
   const {npm_execpath: pnpm, TINA_CLIENT_ID, TINA_TOKEN} = sourceEnv;
+  const searchToken = sourceEnv.TINA_SEARCH_TOKEN?.trim();
   if (!pnpm || !/^pnpm\.(c?js)$/.test(pnpm.split(/[\\/]/).at(-1))) {
     throw Error('Run build:production with pnpm 10.13.1.');
   }
@@ -151,16 +152,22 @@ async function buildProduction(root, sourceEnv, mode) {
     await command([pnpm, 'install', '--frozen-lockfile']);
     await command([pnpm, 'build']);
     const cms = join(workspace, 'apps/site/public/cms');
-    let tinaOutput = '';
-    try {
-      await command([join(workspace, 'node_modules/@tinacms/cli/bin/tinacms'), 'build',
-        '--noTelemetry', '--skip-indexing', '--skip-search-index'], {
-        env: {...env, TINA_CLIENT_ID, TINA_TOKEN, TINA_BRANCH: 'main'},
-        onOutput: text => { tinaOutput = (tinaOutput + text).slice(-65536); },
-      });
-    } finally {
-      process.stdout.write(tinaOutput.replaceAll(TINA_TOKEN, '[redacted]'));
-    }
+    const tinaCli = join(workspace, 'node_modules/@tinacms/cli/bin/tinacms');
+    const tinaEnv = {...env,TINA_CLIENT_ID,TINA_TOKEN,TINA_BRANCH:'main',
+      TINA_PUBLIC_SEARCH_ENABLED:searchToken ? 'true' : 'false'};
+    const tinaSecrets = [TINA_TOKEN,...(searchToken ? [searchToken] : [])];
+    const redactTina = value => tinaSecrets.reduce((output, secret) => output.replaceAll(secret,'[redacted]'),value);
+    const runTina = async (args, childEnv) => {
+      let output = '';
+      try {
+        await command([tinaCli,...args],{env:childEnv,onOutput:text => {output = (output + text).slice(-65536);}});
+      } catch (error) {
+        throw Error(redactTina(error instanceof Error ? error.message : String(error)));
+      } finally {
+        process.stdout.write(redactTina(output));
+      }
+    };
+    await runTina(['build','--noTelemetry','--skip-indexing','--skip-search-index'],tinaEnv);
     const entry = readFileSync(join(cms, 'index.html'), 'utf8');
     const bundle = entry.match(/src="\/cms\/(assets\/[^"]+\.js)"/)?.[1];
     if (!bundle || !regularBytes(cms, bundle).includes(Buffer.from(TINA_CLIENT_ID))) {
@@ -173,7 +180,7 @@ async function buildProduction(root, sourceEnv, mode) {
     let foundNewsletter = false;
     for (const file of Object.keys(regularTree(assets))) {
       const bytes = regularBytes(assets, file);
-      if (bytes.includes(Buffer.from(TINA_TOKEN))) throw Error('A Tina credential was found in deployable assets.');
+      if (tinaSecrets.some(secret => bytes.includes(Buffer.from(secret)))) throw Error('A Tina credential was found in deployable assets.');
       if (!file.startsWith('cms/') && file.endsWith('.html')) {
         const html = bytes.toString();
         const contact = /<form\b[^>]*\bid="contact-form"/.test(html);
@@ -198,6 +205,10 @@ async function buildProduction(root, sourceEnv, mode) {
       snapshot.assertUnchanged();
       if (hostedNewsletter && JSON.stringify(JSON.parse(regularBytes(resolve(root), targetFile))) !== JSON.stringify(input)) {
         throw Error('The production target changed during the build.');
+      }
+      if (searchToken) {
+        // Only the indexing process receives the write token. The editor uses authenticated TinaCloud search.
+        await runTina(['search-index'],{...tinaEnv,TINA_SEARCH_TOKEN:searchToken});
       }
       renameSync(draft, destination);
     } finally {

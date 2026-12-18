@@ -1,4 +1,5 @@
 import type { TinaField } from 'tinacms';
+import { LIMITS } from '../../packages/content/limits.mjs';
 import type { ProjectConfig } from '../../packages/config/project.mjs';
 import { text, object, prose } from '../fields/common';
 import { correctionFields } from '../fields/composition';
@@ -15,7 +16,11 @@ const markRequired = (field: TinaField): TinaField => ({
 });
 
 const required = ['title', 'description', 'body', 'status']
-  .map(name => markRequired(prose.find(field => field.name === name)!));
+  .map(name => {
+    const field = markRequired(prose.find(field => field.name === name)!);
+    return name === 'body' || name === 'description'
+      ? {...field,maxSearchIndexFieldLength:LIMITS[name]} : field;
+  });
 const publishAt: TinaField = {
   name: 'publishAt', type: 'datetime', label: 'Publication date', required: false,
   description: 'Leave blank to use the current date when publishing for the first time. To change an existing date, select a new one. A future date takes effect on the first site rebuild after that date.',

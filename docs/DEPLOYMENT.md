@@ -30,6 +30,13 @@ root and production branch `main`, with preview builds disabled. Set:
 | Deploy command | `pnpm exec wrangler deploy --config .generated/production/wrangler.json` |
 | Build variable | `TINA_CLIENT_ID` |
 | Build secret | `TINA_TOKEN` (TinaCloud Content read-only token) |
+| Optional build secret | `TINA_SEARCH_TOKEN` (TinaCloud Search token for `main`) |
+
+With the optional Search token, the connected build enables TinaCMS content
+search and publishes the search index for `main` after verification of the
+Worker package. Only the indexing subprocess receives the write token. The
+editor queries TinaCloud using the signed-in session. The local CMS indexes
+the local checkout.
 
 After the settings are saved, build the latest commit on `main`. Verify the
 public change and that a signed-out request to `/cms` requires Cloudflare
