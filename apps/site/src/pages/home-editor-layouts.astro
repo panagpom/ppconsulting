@@ -1,0 +1,59 @@
+---
+import Page from '../templates/Page.astro';
+import Icon from '../components/advisory/Icon.astro';
+import {contents, project, snapshot} from '../lib/content';
+import {sectionDefinitions, sectionEnabled} from '../../../../packages/content/section-registry.mjs';
+import type {LocalizedSection, SectionType, SectionVariant} from '../../../../packages/content/types';
+
+const content = contents.find(entry => entry.locale === project.locale)!;
+const home = content.pages.find(page => page._template === 'home')!;
+const saved = snapshot.pages.find(page => page._template === 'home')!;
+const sampleSource = saved.sections.flatMap(section => [section.media?.src, section.appearance.backgroundImage, section.appearance.secondaryImage]).find(Boolean);
+const sampleMedia = sampleSource ? {src:sampleSource, crop:'center' as const} : undefined;
+const itemId = 'preview_item';
+const item = {id:itemId, title:'Προεπισκόπηση', body:'Κείμενο', question:'Ερώτηση', answer:'Απάντηση', alt:'Φωτογραφία', caption:'Λεζάντα'};
+const link = {label:'Σύνδεσμος', href:home.path};
+const icons = ['funding','accounting','payroll','advice'] as const;
+const actionIcons = ['conversation','briefcase','arrow-right','mail'] as const;
+
+function previewSection(id: string, type: SectionType, variant: SectionVariant): LocalizedSection {
+  const definition = sectionDefinitions.find(entry => entry.type === type)!;
+  const hasItem = definition.itemCopySchema && (type !== 'gallery' || sampleMedia);
+  const copy = {
+    ...definition.defaultCopy(content.locale),
+    eyebrow:'Υπέρτιτλος', description:'Εισαγωγή', body:'Κείμενο', contactTitle:'Επικοινωνία', link,
+    ...(hasItem ? {items:[item]} : {}),
+    ...(type === 'media-text' ? {image:{alt:'Φωτογραφία', caption:'Λεζάντα'}} : {}),
+    ...(type === 'hero' ? {actions:[{...link, caption:'Λεζάντα'}, {...link, caption:'Λεζάντα'}]} : {}),
+    ...(type === 'offering-list' ? {orbit:icons.map(icon => ({...link, icon, description:'Περιγραφή'}))} : {}),
+  };
+  return {
+    id, _template:type, variant, enabled:true,
+    appearance:{surface:'default', imageEnabled:!!sampleSource, backgroundImage:sampleSource, secondaryImage:sampleSource},
+    ...(type === 'media-text' ? {media:sampleMedia} : {}),
+    ...(hasItem ? {items:[{id:itemId, ...(type === 'gallery' ? {media:sampleMedia} : {})}]} : {}),
+    copy,
+  } as LocalizedSection;
+}
+
+const templates = sectionDefinitions.filter(definition => sectionEnabled(definition, project)).flatMap(definition =>
+  definition.variants.map(variant => ({type:definition.type, section:previewSection('preview_section', definition.type, variant as SectionVariant)})));
+const perspective = saved.sections.find(section => section.id === 'perspective' && section._template === 'rich-text');
+if (perspective) templates.push({type:'rich-text', section:previewSection(perspective.id, 'rich-text', 'editorial')});
+---
+<!doctype html>
+<html lang={content.locale}>
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="robots" content="noindex"/>
+    <title>Προεπισκόπηση διατάξεων αρχικής</title>
+  </head>
+  <body>
+    {templates.map(({type, section}) =>
+      <template data-home-layout={section.variant} data-home-type={type} data-home-section={section.id}>
+        <Page page={{...home, sections:[section]}} {content}/>
+      </template>
+    )}
+    {actionIcons.map(name => <template data-home-action-icon={name}><Icon {name}/></template>)}
+  </body>
+</html>

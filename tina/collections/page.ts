@@ -1,4 +1,5 @@
 import { getDisabledDomainPages } from '../../packages/content/domain-registry.mjs';
+import { createElement } from 'react';
 import type { ProjectConfig } from '../../packages/config/project.mjs';
 import { text, publication, meta } from '../fields/common';
 import { pageReferences } from '../sections';
@@ -7,6 +8,7 @@ import {
   createStandardPageDefaults,
 } from '../fields/page-identity';
 import { correctionFields } from '../fields/composition';
+import { HomeVisualEditor } from '../fields/home-visual-editor';
 import { pageCopy } from '../templates/pages';
 import { withTranslations } from '../i18n';
 import { collection } from './common';
@@ -38,7 +40,9 @@ export function pages(p: ProjectConfig) {
         fields: correctionFields(
           withTranslations(
             [
-              { ...text('contentId'), ui: { component: PageIdentityControls } },
+              { ...text('contentId'), ui: { component: name === 'home'
+                ? (props: any) => createElement(HomeVisualEditor, {...props, locale:p.locale})
+                : PageIdentityControls } },
               { ...text('slug'), ui: { component: PageIdentityControls } },
               ...publication,
               meta,

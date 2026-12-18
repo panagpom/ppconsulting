@@ -11,7 +11,7 @@ type Draft = {
   image?: {src?: string; crop?: string}; imageAlt?: string; imagePosition?: string;
 };
 
-const dockStyles = `
+export const dockStyles = `
 .article-editor-dock { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 7fr); }
 .article-editor-preview { display:flex; flex-direction:column; min-width:0; min-height:0; background:#eef2f5; border-inline-start:1px solid #d6dee6; }
 .article-editor-tools { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; padding:.75rem; background:#fff; }
@@ -26,7 +26,7 @@ const dockStyles = `
 }
 `;
 
-const previewStyles = `
+export const previewStyles = `
 [data-preview-field] { cursor:pointer; outline-offset:4px; }
 [data-preview-field]:is(:focus-visible,:hover) { outline:2px solid var(--color-focus); }
 [data-preview-empty] { color:var(--color-text-muted); }
@@ -74,7 +74,7 @@ async function loadPreview(signal: AbortSignal) {
   return '<!doctype html>' + frame.documentElement.outerHTML;
 }
 
-function previewImage(value: string | undefined) {
+export function previewImage(value: string | undefined) {
   if (!value) return '';
   try {
     const url = new URL(value, window.location.origin);
