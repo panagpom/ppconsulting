@@ -1,6 +1,7 @@
 import type { Collection, TinaField } from 'tinacms';
 import type { ProjectConfig } from '../../packages/config/project.mjs';
 import { validateCurrentSave, resolveNativeSubmission } from '../validation';
+import { HomeSaveIssue } from '../home-validation';
 export function collection(
   name: string,
   path: string,
@@ -35,11 +36,8 @@ export function collection(
           );
         } catch (error) {
           // Native Form invokes this hook before createDocument/updateDocument's alert handler.
-          cms.alerts?.error(
-            error instanceof Error
-              ? error.message
-              : 'The document could not be validated.',
-          );
+          if (!(error instanceof HomeSaveIssue && name === 'page' && values.contentId === 'home'))
+            cms.alerts?.error(error instanceof Error ? error.message : 'The document could not be validated.');
           throw error;
         }
       },

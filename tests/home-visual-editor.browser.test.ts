@@ -158,3 +158,70 @@ it.skipIf(!base)('opens Greek section panels and previews content and appearance
     await browser.close();
   }
 }, 60000);
+
+it.skipIf(!base)('uses the native Home save, locates an invalid field and keeps the mobile save action visible', async () => {
+  const browser = await chromium.launch({executablePath:process.env.CMS_TEST_CHROME});
+  try {
+    const page = await browser.newPage({viewport:{width:1440,height:950}});
+    page.setDefaultTimeout(8000);
+    const mutations: {collection:string; relativePath:string; params:unknown}[] = [];
+    // Let Tina run its real validation and serialization. Acknowledge the final mutation without writing a fixture.
+    await page.route(/\/graphql(?:\?|$)/, async route => {
+      const request = route.request();
+      const payload = request.method() === 'POST' ? request.postDataJSON() : undefined;
+      if (payload?.query?.includes('updateDocument(')) {
+        mutations.push(payload.variables);
+        await route.fulfill({
+          headers:{'access-control-allow-origin':new URL(base!).origin},
+          json:{data:{updateDocument:{__typename:'PageHome'}}},
+        });
+        return;
+      }
+      await route.continue();
+    });
+    await page.goto(`${base}/cms/index.html#/collections/edit/page/home`);
+    await page.getByRole('button',{name:'Enter Edit Mode'}).click();
+    const save = page.getByRole('button',{name:'Αποθήκευση',exact:true});
+    const status = page.locator('.home-save-status [role=status]');
+    await expect(save).toBeDisabled();
+    await expect(status).toHaveText('Χωρίς εκκρεμείς αλλαγές');
+
+    await page.locator('[data-section-id=hero] .home-section-row').click();
+    const hero = page.locator('[data-section-id=hero]');
+    const title = hero.locator('textarea[name$=".title"]');
+    await title.fill('');
+    await expect(status).toHaveText('Μη αποθηκευμένες αλλαγές');
+    await page.locator('[data-section-id=people] .home-section-row').click();
+    await save.click();
+    await expect(title).toBeFocused();
+    await expect(title).toHaveAttribute('aria-invalid','true');
+    await expect(hero.getByRole('alert')).toHaveText('Συμπλήρωσε αυτό το πεδίο.');
+    expect(mutations).toHaveLength(0);
+
+    await title.fill('Προσωρινός τίτλος για έλεγχο αποθήκευσης');
+    await expect(hero.getByRole('alert')).toHaveCount(0);
+    const closing = page.locator('[data-section-id=closing]');
+    await closing.locator('.home-section-row').click();
+    const destination = closing.locator('input[name$=".link.href"]');
+    const originalDestination = await destination.inputValue();
+    await destination.fill('invalid address');
+    await hero.locator('.home-section-row').click();
+    await save.click();
+    await expect(destination).toBeFocused();
+    await expect(closing.getByRole('alert')).toHaveText('Βάλε έναν έγκυρο σύνδεσμο.');
+    expect(mutations).toHaveLength(0);
+    await destination.fill(originalDestination);
+
+    await page.getByRole('button',{name:'Οπτική επεξεργασία αρχικής'}).click();
+    await page.setViewportSize({width:390,height:780});
+    await expect(save).toBeInViewport();
+    await save.click();
+    await expect(status).toHaveText('Οι αλλαγές αποθηκεύτηκαν');
+    await expect(save).toBeDisabled();
+    expect(mutations).toHaveLength(1);
+    expect(mutations[0]).toMatchObject({collection:'page',relativePath:'home.json'});
+    expect(JSON.stringify(mutations[0].params)).toContain('Προσωρινός τίτλος για έλεγχο αποθήκευσης');
+  } finally {
+    await browser.close();
+  }
+}, 60000);

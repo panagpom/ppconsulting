@@ -299,6 +299,8 @@
   "tina/fields/home-visual-editor.tsx",
   "tina/fields/home-preview.ts",
   "tina/fields/home-sections.tsx",
+  "tina/fields/home-save.tsx",
+  "tina/home-validation.ts",
   "tina/fields/common.ts",
   "tina/fields/composition.tsx",
   "tina/fields/contact.ts",

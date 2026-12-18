@@ -6,6 +6,7 @@ import {setSectionVariant} from '../../packages/content/section-items.mjs';
 import type {SectionType, Surface} from '../../packages/content/types';
 import {appendSection, applyComposition, appearanceChildFields, availableSections, copyChildFields, RegisteredFields, sectionControlState} from './composition';
 import {editorPath, type Target} from './home-preview';
+import {HomeFieldNotice, homeInputSelector} from './home-save';
 import {SectionItemsControls} from './section-items';
 import {SectionMediaControls} from './section-media';
 
@@ -152,13 +153,13 @@ function HomeAppearance({tinaForm, section, index, sectionState, run}: {
   const advanced = fields.filter((field: any) => !primary.includes(field));
   const definition = sectionDefinitions.find(entry => entry.type === section._template.replaceAll('_','-'))!;
   return <>
-    <label className="home-section-visibility">
+    <label className="home-section-visibility" data-home-field={`sections.${index}.enabled`}>
       <input type="checkbox" checked={section.enabled !== false} disabled={sectionState.required}
         onChange={event => run(draft => setSectionEnabled(draft, section.id, event.target.checked))}/>
       Εμφάνιση ενότητας
     </label>
     <div className="home-section-selects">
-      <label>Επιφάνεια φόντου
+      <label data-home-field={`sections.${index}.appearance.surface`}>Επιφάνεια φόντου
         <select value={section.appearance?.surface ?? 'default'} onChange={event => {
           const surface = event.target.value as Surface;
           run(draft => ({...draft, sections:draft.sections.map(entry => entry.id === section.id
@@ -167,7 +168,7 @@ function HomeAppearance({tinaForm, section, index, sectionState, run}: {
           {Object.entries(surfaces).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
-      <label>Διάταξη
+      <label data-home-field={`sections.${index}.variant`}>Διάταξη
         <select value={section.variant} onChange={event => run(draft => setSectionVariant(draft,section.id,event.target.value))}>
           {definition.variants.map(value => <option key={value} value={value}>{variants[value] ?? value}</option>)}
         </select>
@@ -181,12 +182,14 @@ function HomeAppearance({tinaForm, section, index, sectionState, run}: {
   </>;
 }
 
-export function HomeSections({tinaForm, values, project, sectionId, target, onSection}: {
+export function HomeSections({tinaForm, values, project, sectionId, target, problem, onSection}: {
   tinaForm:any; values:CompositionDraft; project:ProjectConfig; sectionId:string; target?:Target; onSection:(id:string)=>void;
+  problem?:{target:Target; message:string};
 }) {
   const [pane,setPane] = useState<Pane>('copy');
   const [pending,setPending] = useState('');
   const [error,setError] = useState('');
+  const [noticeHost,setNoticeHost] = useState<HTMLElement>();
   const panel = useRef<HTMLDivElement>(null);
   const sections = values.sections ?? [];
   const selected = sections.find(section => section.id === sectionId);
@@ -197,12 +200,14 @@ export function HomeSections({tinaForm, values, project, sectionId, target, onSe
   }, [target,desiredPane]);
 
   useEffect(() => {
+    setNoticeHost(undefined);
     if (!target || target.sectionId !== sectionId || pane !== desiredPane) return;
     const container = panel.current;
     if (!container) return;
     const index = sections.findIndex(section => section.id === sectionId);
     const copyIndex = values.copy?.sections.findIndex(copy => copy.id === sectionId);
-    const path = target.scope === 'appearance' ? `sections.${index}.appearance.${target.path}`
+    const shared = target.path === 'variant' || target.path === 'enabled';
+    const path = target.scope === 'appearance' ? `sections.${index}.${shared ? '' : 'appearance.'}${target.path}`
       : target.scope === 'copy' ? `copy.sections.${copyIndex}.${editorPath(target,values)}` : 'section-media';
     const wrapper = container.querySelector<HTMLElement>(`[data-home-field="${CSS.escape(path)}"]`);
     const item = target.path.startsWith('items.') ? target.path.split('.')[1] : '';
@@ -215,10 +220,13 @@ export function HomeSections({tinaForm, values, project, sectionId, target, onSe
       ancestor = ancestor.parentElement?.closest('details') ?? null;
     }
     focus.scrollIntoView({block:'nearest'});
-    const input = focus.querySelector<HTMLElement>('input:not([type=hidden]), textarea, select, [contenteditable=true]');
-    (input ?? container).focus({preventScroll:true});
+    const itemPath = item && target.scope === 'copy' ? `copy.sections.${copyIndex}.${editorPath(target,values)}` : '';
+    const input = (itemPath && focus.querySelector<HTMLElement>(`[name="${CSS.escape(itemPath)}"]`))
+      || (focus !== container && focus.querySelector<HTMLElement>(homeInputSelector)) || container;
+    input.focus({preventScroll:true});
+    if (problem?.target === target) setNoticeHost(focus);
   // Focus only when a preview selection changes, not while the editor is typing.
-  }, [target,pane,sectionId,desiredPane]);
+  }, [target,pane,sectionId,desiredPane,problem?.target]);
 
   const run: Run = operation => {
     try {
@@ -232,6 +240,7 @@ export function HomeSections({tinaForm, values, project, sectionId, target, onSe
   return <section className="home-section-list" aria-labelledby="home-section-heading">
     <h2 id="home-section-heading">Ενότητες αρχικής</h2>
     {error && <p role="alert">{error}</p>}
+    <HomeFieldNotice host={noticeHost} message={problem?.message}/>
     <ul>
       {sections.map((section,index) => {
         const name = sectionName(section,values);

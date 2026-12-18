@@ -24,6 +24,7 @@ import {
 import { sectionDefinitions } from '../packages/content/section-registry.mjs';
 import { assertExistingPageIdentity } from '../packages/content/composition.mjs';
 import { prepareArticleSave } from './collections/article-workflow';
+import { HomeSaveIssue, withHomeValidation } from './home-validation';
 type NativeValidationOptions = NativeDomainOptions & {
   cloudMedia?: {clientId: string; branch?: string};
 };
@@ -158,17 +159,25 @@ export function nativeProjection(
     if (record.legal && Object.hasOwn(record.legal, 'notice'))
       record.legal.notice = markdown(record.legal.notice, false);
     if (record.copy?.sections)
-      for (const section of Object.values(record.copy.sections) as any[]) {
+      for (const [sectionIndex,section] of Object.entries(record.copy.sections) as [string,any][]) {
         const definition=sectionDefinitions.find(d=>d.type===section._template);
         if(!definition) continue;
         for(const {path,inline} of definition.richFields){
-          const visit=(value:any,keys:readonly string[]):void=>{
-            if(keys[0]==='*'){if(Array.isArray(value))value.forEach(item=>visit(item,keys.slice(1)));return;}
+          const visit=(value:any,keys:readonly string[],path:(string|number)[]):void=>{
+            if(keys[0]==='*'){if(Array.isArray(value))value.forEach((item,index)=>visit(item,keys.slice(1),[...path,index]));return;}
             if(!value || typeof value!=='object')return;
-            if(keys.length===1){if(Object.hasOwn(value,keys[0]))value[keys[0]]=markdown(value[keys[0]],inline);}
-            else visit(value[keys[0]],keys.slice(1));
+            const field = keys[0];
+            if(keys.length===1 && Object.hasOwn(value,field)){
+              try { value[field]=markdown(value[field],inline); }
+              catch(error){
+                if(kind==='page' && copy.contentId==='home' && record===copy)
+                  throw new HomeSaveIssue('Έλεγξε τη μορφοποίηση και τους συνδέσμους του κειμένου.',[...path,field],error);
+                throw error;
+              }
+            }
+            else if(keys.length>1) visit(value[field],keys.slice(1),[...path,field]);
           };
-          visit(section,path);
+          visit(section,path,['copy','sections',sectionIndex]);
         }
       }
   }
@@ -403,7 +412,9 @@ export async function validateCurrentSave(
   let candidate = submissionValues(saveValues, context);
   const adapters=getNativeDomainAdapters(project,options);
   if(!Object.hasOwn(schemas,kind)&&!adapters.some(adapter=>adapter.collectionName===kind))throw Error('Unknown or disabled collection: '+kind);
+  const home = kind==='page' && relativePath==='home.json' && values.contentId==='home';
   if (context.operation === 'create')validateNativeSave(saveValues, kind, project, undefined, context,options);
+  else if(home)withHomeValidation(values,()=>parseNative(candidate, kind, project,options));
   else parseNative(candidate, kind, project,options);
   const source: any = {
     domains:Object.fromEntries(adapters.map(adapter=>[adapter.key,[]])),
@@ -504,7 +515,13 @@ export async function validateCurrentSave(
     && source.articles.filter((record: any) => record.slug === candidate.slug).length > 1) {
     throw Error('An article already uses the URL generated from this title. Choose a different title.');
   }
-  validateCatalog(source, project,options.registry);
+  try { validateCatalog(source, project,options.registry); }
+  catch(error) {
+    if(home && error instanceof Error && error.message.startsWith('Required page home has no published translation'))
+      throw new HomeSaveIssue('Η Αρχική πρέπει να παραμένει δημοσιευμένη και διαθέσιμη σήμερα.',
+        [values.status === 'published' ? 'publishAt' : 'status'],error);
+    throw error;
+  }
   if ((kind === 'page'||adapters.some(adapter=>adapter.collectionName===kind)) && context.operation === 'create') {
     // Reserve actual URLs across the complete catalog, including unpublished records.
     // This detached availability projection never changes publication in the native form.
