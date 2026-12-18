@@ -288,6 +288,7 @@
   "tina/collections/settings.ts",
   "tina/collections/theme.ts",
   "tina/config.ts",
+  "tina/design/palette.tsx",
   "tina/design/styles.ts",
   "tina/design/workspace.tsx",
   "tina/domain-validation.ts",

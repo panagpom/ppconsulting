@@ -57,6 +57,16 @@ html[data-pp-cms] {
 [data-pp-cms-view=collection] #root table tbody tr:last-child td { border-bottom: 0; }
 [data-pp-cms-view=collection] #root table tbody tr:is(:hover,:focus-within) { background: var(--cms-canvas); }
 
+.cms-palette { max-width:52rem; }
+.cms-palette > h2 { font-size:1.13rem; font-weight:680; color:var(--cms-ink); margin:0 0 var(--cms-space-3); }
+.cms-palette-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,10rem),1fr)); gap:0 var(--cms-space-3); }
+.cms-palette-advanced {
+  border:1px solid var(--cms-line); background:var(--cms-surface); border-radius:var(--cms-radius);
+  padding:var(--cms-space-2) var(--cms-space-3);
+}
+.cms-palette-advanced summary { cursor:pointer; font-weight:650; color:var(--cms-ink); }
+.cms-palette-advanced[open] > summary { margin-bottom:var(--cms-space-3); }
+
 .cms-workspace { margin-inline:auto; width:min(100%,72rem); padding:clamp(1rem,4vw,3rem); color:var(--cms-ink); }
 .cms-workspace-hero {
   background:linear-gradient(112deg,var(--cms-ink),var(--cms-action-hover) 62%,var(--cms-action));
