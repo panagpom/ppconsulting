@@ -57,7 +57,7 @@ export function FixedSectionItems({ input, field, tinaForm }: any) {
         h(
           "fieldset",
           { key: entry.id, "data-item-copy-id": entry.id },
-          h("legend", {}, entry.id),
+          h("legend", {}, field.uiLocale === 'el' ? `Στοιχείο ${section.items.findIndex((item: any) => item.id === entry.id) + 1}` : entry.id),
           h(RegisteredFields, {
             tinaForm,
             fields: itemChildFields(field, entry, entries.indexOf(entry)),
@@ -92,7 +92,8 @@ export function FixedSectionItems({ input, field, tinaForm }: any) {
       : []),
   );
 }
-export function SectionItemsControls({ tinaForm, sectionId, locale }: any) {
+export function SectionItemsControls({ tinaForm, sectionId, locale, uiLocale }: any) {
+  const greek = uiLocale === 'el';
   const values = useValues(tinaForm);
   const section = values.sections.find((s: any) => s.id === sectionId);
   const [pending, setPending] = useState<string | null>(null);
@@ -113,8 +114,8 @@ export function SectionItemsControls({ tinaForm, sectionId, locale }: any) {
       h(
         "div",
         { key: item.id, "data-item-id": item.id },
-        h("span", {}, item.id),
-        section._template==='gallery' && h(SectionMediaControls,{tinaForm,sectionId,itemId:item.id}),
+        h("span", {}, greek ? `Στοιχείο ${index + 1}` : item.id),
+        section._template==='gallery' && h(SectionMediaControls,{tinaForm,sectionId,itemId:item.id,uiLocale}),
         ...(["up", "down"] as const).map((direction) =>
           h(
             "button",
@@ -130,22 +131,22 @@ export function SectionItemsControls({ tinaForm, sectionId, locale }: any) {
                   moveSectionItem(v, sectionId, item.id, direction),
                 ),
             },
-            "Move " + item.id + " " + direction,
+            greek ? (direction === 'up' ? 'Μετακίνηση πάνω' : 'Μετακίνηση κάτω') : "Move " + item.id + " " + direction,
           ),
         ),
         h(
           "button",
           { type: "button", onClick: () => setPending(item.id) },
-          "Remove item " + item.id,
+          greek ? 'Αφαίρεση στοιχείου' : "Remove item " + item.id,
         ),
         pending === item.id &&
           h(
             "div",
             {
               role: "group",
-              "aria-label": "Confirm removal of item " + item.id,
+              "aria-label": greek ? 'Επιβεβαίωση αφαίρεσης στοιχείου' : "Confirm removal of item " + item.id,
             },
-            h("p", {}, "Remove this item and its copy from every translation?"),
+            h("p", {}, greek ? 'Να αφαιρεθεί το στοιχείο μαζί με το κείμενό του;' : "Remove this item and its copy from every translation?"),
             h(
               "button",
               {
@@ -155,17 +156,17 @@ export function SectionItemsControls({ tinaForm, sectionId, locale }: any) {
                   setPending(null);
                 },
               },
-              "Confirm item removal",
+              greek ? 'Επιβεβαίωση' : "Confirm item removal",
             ),
             h(
               "button",
               { type: "button", onClick: () => setPending(null) },
-              "Cancel item removal",
+              greek ? 'Ακύρωση' : "Cancel item removal",
             ),
           ),
       ),
     ),
-    section._template==='gallery'?h(SectionMediaControls,{tinaForm,sectionId,adding:true,locale}):h(
+    section._template==='gallery'?h(SectionMediaControls,{tinaForm,sectionId,adding:true,locale,uiLocale}):h(
       "button",
       {
         type: "button",
@@ -179,7 +180,7 @@ export function SectionItemsControls({ tinaForm, sectionId, locale }: any) {
           );
         },
       },
-      "Add item to " + sectionId,
+      greek ? 'Προσθήκη στοιχείου' : "Add item to " + sectionId,
     ),
   );
 }

@@ -38,7 +38,10 @@ export function SectionMediaControls({
   itemId,
   adding = false,
   locale,
+  uiLocale,
 }: any) {
+  const greek = uiLocale === 'el';
+  const crops = {center:'Κέντρο',top:'Πάνω',bottom:'Κάτω'};
   const values = useValues(tinaForm),
     section = values.sections.find((s: any) => s.id === sectionId);
   const current = itemId
@@ -67,7 +70,7 @@ export function SectionMediaControls({
         meta: {},
         field: {
           name,
-          label: adding ? 'Add gallery image' : 'Shared image',
+          label: adding ? (greek ? 'Προσθήκη εικόνας' : 'Add gallery image') : (greek ? 'Φωτογραφία' : 'Shared image'),
           clearable: !itemId && !adding,
           accept: ['png', 'jpg', 'jpeg', 'webp'],
         },
@@ -96,7 +99,7 @@ export function SectionMediaControls({
       h(
         'label',
         {},
-        ' Shared crop ',
+        greek ? 'Κάδρο φωτογραφίας' : ' Shared crop ',
         h(
           'select',
           {
@@ -110,8 +113,8 @@ export function SectionMediaControls({
                 }),
               ),
           },
-          ...['center', 'top', 'bottom'].map((crop) =>
-            h('option', { key: crop, value: crop }, crop),
+          ...(['center', 'top', 'bottom'] as const).map((crop) =>
+            h('option', { key: crop, value: crop }, greek ? crops[crop] : crop),
           ),
         ),
       ),

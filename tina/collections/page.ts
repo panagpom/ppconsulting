@@ -14,6 +14,8 @@ import { withTranslations } from '../i18n';
 import { collection } from './common';
 import descriptor from '../../.generated/cms.json';
 import { PAGE_TEMPLATES } from '../../packages/content/schemas.mjs';
+const HiddenHomeField = () => null;
+
 export function pages(p: ProjectConfig) {
   const { fields, ...base } = collection('page', 'content/pages', [], p, true);
   const excludedFiles = [...(!p.articles ? descriptor.articlePageFiles : []), ...getDisabledDomainPages(p).map(page => page.filename.slice(0, -5))];
@@ -41,7 +43,7 @@ export function pages(p: ProjectConfig) {
           withTranslations(
             [
               { ...text('contentId'), ui: { component: name === 'home'
-                ? (props: any) => createElement(HomeVisualEditor, {...props, locale:p.locale})
+                ? (props: any) => createElement(HomeVisualEditor, {...props, project:p})
                 : PageIdentityControls } },
               { ...text('slug'), ui: { component: PageIdentityControls } },
               ...publication,
@@ -52,7 +54,8 @@ export function pages(p: ProjectConfig) {
             p,
             ['status', 'publishAt', 'meta', 'copy'],
           ),
-        ),
+        ).map(field => name === 'home' && ['sections','copy','meta'].includes(field.name)
+          ? {...field,ui:{...field.ui,component:HiddenHomeField}} : field),
       }),
     ),
   };
