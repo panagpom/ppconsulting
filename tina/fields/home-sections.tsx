@@ -303,30 +303,30 @@ export function HomeSections({tinaForm, values, project, sectionId, target, prob
 }
 
 export const homeSectionStyles = `
-.home-section-list { margin-block:1.25rem; color:#17283d; }
+.home-section-list { margin-block:1.25rem; color:var(--cms-ink); }
 .home-section-list > h2 { margin:0 0 .65rem; font-size:1.125rem; font-weight:700; }
 .home-section-list > ul { list-style:none; margin:0; padding:0; display:grid; gap:.45rem; }
-.home-section-list > ul > li { border:1px solid #d5dfe7; border-radius:.6rem; background:#fff; overflow:hidden; }
+.home-section-list > ul > li { border:1px solid var(--cms-line); border-radius:var(--cms-radius); background:var(--cms-surface); overflow:hidden; }
 .home-section-row { width:100%; min-height:2.75rem; display:grid; grid-template-columns:minmax(0,1fr) auto 1rem; gap:.6rem; align-items:center;
   text-align:start; padding:.55rem .75rem; font-weight:600; }
 .home-section-row > span:first-child { overflow-wrap:anywhere; }
-.home-section-row[aria-expanded=true] { background:#edf5f5; color:#075d69; }
-.home-section-row small { font-size:.75rem; font-weight:500; color:#54677a; }
-.home-section-panel { padding:.85rem; border-top:1px solid #d5dfe7; }
-.home-section-panes { display:flex; gap:.25rem; padding:.2rem; background:#f0f3f6; border-radius:.5rem; margin-bottom:.9rem; }
-.home-section-panes button { flex:1; padding:.45rem .5rem; border-radius:.35rem; font-weight:600; min-width:0; overflow-wrap:anywhere; }
-.home-section-panes button[aria-pressed=true] { background:#fff; color:#075d69; box-shadow:0 1px 3px #16283d25; }
-.home-section-item,.home-section-details { border:1px solid #d5dfe7; border-radius:.45rem; padding:.6rem; margin-bottom:.75rem; min-width:0; }
+.home-section-row:is(:hover,[aria-expanded=true]) { background:var(--cms-selection); color:var(--cms-accent); }
+.home-section-row small { font-size:.75rem; font-weight:500; color:var(--cms-muted); }
+.home-section-panel { padding:.85rem; border-top:1px solid var(--cms-line); }
+.home-section-panes { display:flex; gap:.25rem; padding:.2rem; background:var(--cms-canvas); border-radius:var(--cms-radius); margin-bottom:.9rem; }
+.home-section-panes button { flex:1; padding:.45rem .5rem; border-radius:var(--cms-radius); font-weight:600; min-width:0; overflow-wrap:anywhere; }
+.home-section-panes button[aria-pressed=true] { background:var(--cms-surface); color:var(--cms-accent); box-shadow:var(--cms-shadow); }
+.home-section-item,.home-section-details { border:1px solid var(--cms-line); border-radius:var(--cms-radius); padding:.6rem; margin-bottom:.75rem; min-width:0; }
 .home-section-item legend { font-weight:600; }
 .home-section-details > summary { cursor:pointer; font-weight:600; }
 .home-section-details[open] > summary { margin-bottom:.7rem; }
 .home-section-actions { display:flex; flex-wrap:wrap; gap:.6rem; padding-top:.45rem; }
-.home-section-actions button,.home-section-button { padding:.35rem .5rem; border:1px solid #d5dfe7; border-radius:.3rem; font-size:.8rem; }
+.home-section-actions button,.home-section-button { padding:.35rem .5rem; border:1px solid var(--cms-line); border-radius:var(--cms-radius); font-size:.8rem; }
 .home-section-actions button:disabled,.home-section-button:disabled { opacity:.5; }
 .home-section-visibility { display:flex; align-items:center; gap:.5rem; margin-bottom:.85rem; }
 .home-section-selects { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap:.65rem; margin-bottom:.85rem; }
 .home-section-selects label,.home-section-add { display:grid; gap:.3rem; font-weight:600; }
-.home-section-selects select,.home-section-add select { border:1px solid #d5dfe7; border-radius:.35rem; width:100%; padding:.45rem; background:#fff; font-weight:400; }
+.home-section-selects select,.home-section-add select { border:1px solid var(--cms-line); border-radius:var(--cms-radius); width:100%; padding:.45rem; background:var(--cms-surface); font-weight:400; }
 .home-section-add { margin-top:.85rem; }
-.home-section-list :is(button,input,select,summary):focus-visible { outline:2px solid #087386; outline-offset:2px; }
+.home-section-row:focus-visible { outline-offset:-3px; }
 `;

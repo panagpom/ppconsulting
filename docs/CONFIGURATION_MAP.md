@@ -41,7 +41,7 @@ The homepage digest lists up to five published articles per language, newest cre
 
 This app uses the advisory theme and editorial section variants. The source financial example is a read-only reference, never a runtime dependency. All public identity is PPConsulting.
 
-- Shared palette: CMS **Theme colours → advisory → Palette**, persisted in `packages/design-system/themes/advisory.json`. Semantic roles, fonts and layout remain developer-owned. The native save validates colour contrast.
+- Shared palette: CMS **Χρώματα θέματος → advisory → Παλέτα**, persisted in `packages/design-system/themes/advisory.json`. Semantic roles, fonts and layout remain developer-owned. The native save validates colour contrast. The **PPConsulting CMS** workspace and editor theme reuse the selected semantic palette, with separate interface spacing and typography. Their source is in `tina/design`.
 - Shared radius, heading scales, emphasis size/opacity, eyebrow treatment, divider visibility and footer spacing: `project.json` → `design`, validated by `packages/design-system/design-options.mjs`. Both languages share scales; English headings use Merriweather, Greek Georgia, body Lato.
 - Per-section surface, colour scheme, custom colour, image, position and opacity: CMS **Pages → Page sections → Background colour and image**. These are shared structural settings in each Page's section `appearance`. Optional sections have visibility toggles; required Hero and Privacy remain protected. Default and editorial variants consume appearance through shared bands.
 - Section headings, rich eyebrows and body, hero actions, method/article index links, FAQ follow-up: CMS **Pages → Section content**, with localized copies. References determine structure, localized copy determines wording.

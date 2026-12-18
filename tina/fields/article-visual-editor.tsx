@@ -11,21 +11,6 @@ type Draft = {
   image?: {src?: string; crop?: string}; imageAlt?: string; imagePosition?: string;
 };
 
-export const dockStyles = `
-.article-editor-dock { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 7fr); }
-.article-editor-preview { display:flex; flex-direction:column; min-width:0; min-height:0; background:#eef2f5; border-inline-start:1px solid #d6dee6; }
-.article-editor-tools { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; padding:.75rem; background:#fff; }
-.article-editor-tools strong { margin-inline-end:auto; }
-.article-editor-preview button, .article-editor-open { cursor:pointer; padding:.45rem .7rem; border:1px solid #bfd0db; border-radius:.4rem; color:#122238; background:#fff; }
-.article-editor-preview button[aria-pressed=true], .article-editor-open { background:#122238; color:#fff; }
-.article-editor-preview iframe { display:block; flex:1; min-height:0; width:100%; margin-inline:auto; border:0; background:#fff; }
-.article-editor-preview iframe[data-mobile] { width:min(100%,390px); }
-@media(max-width:820px) {
-  .article-editor-dock { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,4fr) minmax(0,6fr); }
-  .article-editor-preview { grid-row:1; border-inline-start:0; border-block-end:1px solid #d6dee6; }
-}
-`;
-
 export const previewStyles = `
 [data-preview-field] { cursor:pointer; outline-offset:4px; }
 [data-preview-field]:is(:focus-visible,:hover) { outline:2px solid var(--color-focus); }
@@ -221,7 +206,6 @@ export function ArticleVisualEditor(props: FieldProps) {
   }
 
   return <>
-    <style>{dockStyles}</style>
     <div ref={anchor} data-article-editor-field="title">
       <button type="button" className="article-editor-open mb-4" aria-expanded={open} onClick={toggle}>
         {open ? 'Κλείσιμο προεπισκόπησης' : 'Οπτική επεξεργασία'}

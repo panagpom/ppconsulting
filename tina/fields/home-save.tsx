@@ -88,10 +88,10 @@ export const homeSaveStyles = `
 [data-home-save-controls] { flex-wrap:wrap; }
 [data-home-save-action] { font-size:0; }
 [data-home-save-action]::after { content:attr(aria-label); font-size:.875rem; line-height:1.2; }
-.home-save-status { order:-1; margin-inline-end:auto; font-size:.8rem; color:#4b6176; }
+.home-save-status { order:-1; margin-inline-end:auto; font-size:.8rem; color:var(--cms-muted); }
 .home-save-status [data-home-save-dirty="true"] { font-weight:600; color:#7c4314; }
-.home-save-status button { display:block; text-decoration:underline; text-underline-offset:.15em; color:#9c2536; }
-.home-field-notice { color:#9c2536; background:#fff3f4; border-inline-start:3px solid #bf4355;
-  border-radius:.25rem; padding:.45rem .6rem; margin:.35rem 0 .75rem; font-size:.875rem; }
+.home-save-status button { display:block; text-decoration:underline; text-underline-offset:.15em; color:var(--cms-danger); }
+.home-field-notice { color:var(--cms-danger); background:var(--cms-danger-surface); border-inline-start:3px solid var(--cms-danger);
+  border-radius:var(--cms-radius); padding:.45rem .6rem; margin:.35rem 0 .75rem; font-size:.875rem; }
 @media(max-width:620px) { [data-home-save-controls] .home-save-status { flex:0 0 100%; } }
 `;

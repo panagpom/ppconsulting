@@ -2,6 +2,12 @@ import type { Collection, TinaField } from 'tinacms';
 import type { ProjectConfig } from '../../packages/config/project.mjs';
 import { validateCurrentSave, resolveNativeSubmission } from '../validation';
 import { HomeSaveIssue } from '../home-validation';
+
+const collectionLabels: Record<string, {en:string; el:string}> = {
+  page:{en:'Pages',el:'Σελίδες'}, offering:{en:'Offerings',el:'Υπηρεσίες'}, person:{en:'People',el:'Ομάδα'},
+  article:{en:'Articles',el:'Άρθρα'}, campaign:{en:'Campaigns',el:'Καμπάνιες'}, settings:{en:'Settings',el:'Ρυθμίσεις'},
+};
+
 export function collection(
   name: string,
   path: string,
@@ -11,7 +17,7 @@ export function collection(
 ): Collection {
   return {
     name,
-    label: ({ page: 'Pages', offering: 'Offerings', person: 'People', article: 'Articles', campaign: 'Campaigns', settings: 'Settings' } as Record<string, string>)[name] || name,
+    label: collectionLabels[name]?.[project.locale === 'el' ? 'el' : 'en'] ?? name,
     path,
     format: 'json',
     fields,

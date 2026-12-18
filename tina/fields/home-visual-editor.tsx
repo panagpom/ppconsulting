@@ -2,7 +2,6 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import type {ProjectConfig} from '../../packages/config/project.mjs';
 import {HomeSaveIssue, homeIssueLocation} from '../home-validation';
-import {dockStyles} from './article-visual-editor';
 import {RegisteredFields, useValues} from './composition';
 import {PageIdentityControls} from './page-identity';
 import {loadHome, setupHome, updateHome, type HomePreview, type Target} from './home-preview';
@@ -118,10 +117,10 @@ export function HomeVisualEditor(props: Props) {
   }
 
   return <div ref={anchor}>
-    <style>{dockStyles + homeSectionStyles + homeSaveStyles + `
-      .home-editor-details { position:relative; flex:none; padding:.45rem .75rem; background:#fff; border-bottom:1px solid #d6dee6; }
+    <style>{homeSectionStyles + homeSaveStyles + `
+      .home-editor-details { position:relative; flex:none; padding:.45rem .75rem; background:var(--cms-surface); border-bottom:1px solid var(--cms-line); }
       .home-editor-details dl { position:absolute; z-index:2; inset-inline:0; top:100%; display:grid; gap:.3rem;
-        margin:0; padding:.75rem; background:#fff; border-bottom:1px solid #d6dee6; max-height:35vh; overflow:auto; }
+        margin:0; padding:.75rem; background:var(--cms-surface); border-bottom:1px solid var(--cms-line); max-height:35vh; overflow:auto; }
       .home-editor-details dt { font-weight:600; }
       @media(max-width:820px) { .home-editor-dock { grid-template-rows:minmax(0,11fr) minmax(0,9fr); } }
     `}</style>
